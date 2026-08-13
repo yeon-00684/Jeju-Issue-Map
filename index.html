@@ -1,0 +1,2312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>제주 불편지도 · Jeju Inconvenience Map</title>
+<meta name="description" content="제주에서 발견한 작은 불편을 지도에 기록하고, 시민들의 경험을 모아 더 나은 제주를 만드는 참여형 생활지도">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<style>
+  :root{
+    --teal:#0B6E71;
+    --teal-dark:#06474A;
+    --teal-light:#E4F2F1;
+    --green:#3F9142;
+    --green-light:#E9F5E9;
+    --orange:#FF6B35;
+    --orange-dark:#E0501B;
+    --red:#E5484D;
+    --cat-traffic:#E5484D;
+    --cat-info:#EAAB00;
+    --cat-access:#3B82F6;
+    --cat-env:#22B36B;
+    --cat-facility:#9B5DE5;
+    --cat-etc:#7B8794;
+    --ink:#16231F;
+    --ink-soft:#516560;
+    --ink-faint:#8A9B96;
+    --paper:#F6FAF9;
+    --card:#FFFFFF;
+    --line:#DEE8E5;
+    --r-sm:10px;
+    --r-md:16px;
+    --r-lg:24px;
+    --r-pill:999px;
+    --shadow-sm:0 2px 8px rgba(11,110,113,0.08);
+    --shadow-md:0 10px 30px rgba(11,110,113,0.14);
+    --header-h:64px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:0;
+  }
+  img{max-width:100%;display:block;}
+  button{font-family:inherit;cursor:pointer;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:6px;}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+
+  /* ---------- Header ---------- */
+  header.topbar{
+    position:sticky;top:0;z-index:60;
+    height:var(--header-h);
+    background:rgba(246,250,249,0.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+    display:flex;align-items:center;
+    padding:0 20px;
+  }
+  .topbar-inner{
+    width:100%;max-width:1200px;margin:0 auto;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-0.02em;background:none;border:none;padding:0;color:var(--ink);}
+  .brand-logo{
+    height:40px;width:auto;flex-shrink:0;
+    background:none;border:none;
+  }
+  nav.mainnav{display:flex;gap:4px;}
+  .navlink{
+    background:none;border:none;padding:9px 14px;border-radius:var(--r-pill);
+    font-size:14.5px;font-weight:600;color:var(--ink-soft);
+  }
+  .navlink.active{background:var(--teal-light);color:var(--teal-dark);}
+  .navlink:hover{color:var(--teal-dark);}
+  .hamburger{display:none;background:none;border:1px solid var(--line);border-radius:10px;width:40px;height:40px;align-items:center;justify-content:center;font-size:18px;}
+  .mobilemenu{
+    display:none;position:fixed;top:var(--header-h);left:0;right:0;z-index:59;
+    background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--shadow-md);
+    padding:8px;flex-direction:column;gap:2px;
+  }
+  .mobilemenu.open{display:flex;}
+  .mobilemenu .navlink{text-align:left;padding:12px 14px;}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border-radius:var(--r-pill);padding:13px 22px;font-weight:700;font-size:15px;
+    border:2px solid transparent;transition:transform .12s ease, box-shadow .12s ease;
+    white-space:nowrap;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{background:var(--orange);color:#fff;box-shadow:0 6px 16px rgba(255,107,53,0.30);}
+  .btn-primary:hover{background:var(--orange-dark);}
+  .btn-outline{background:#fff;color:var(--teal-dark);border-color:var(--teal);}
+  .btn-outline:hover{background:var(--teal-light);}
+  .btn-ghost{background:transparent;color:var(--ink-soft);border-color:var(--line);}
+  .btn-ghost:hover{background:#fff;}
+  .btn-sm{padding:8px 14px;font-size:13.5px;}
+  .btn-block{width:100%;}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none;}
+
+  /* ---------- Views ---------- */
+  .view{display:none;min-height:calc(100vh - var(--header-h));}
+  .view.active{display:block;}
+  .container{max-width:1200px;margin:0 auto;padding:0 20px;}
+
+  /* ---------- Home ---------- */
+  .hero{padding:56px 0 40px;text-align:center;}
+  .hero-route{width:100%;max-width:560px;height:90px;margin:0 auto 8px;display:block;}
+  .hero-route path{fill:none;stroke:var(--teal);stroke-width:3;stroke-linecap:round;
+    stroke-dasharray:1000;stroke-dashoffset:1000;animation:draw 1.6s ease forwards;}
+  .route-pin{opacity:0;transform-origin:center;animation:popin .45s cubic-bezier(.2,1.6,.4,1) forwards;}
+  .route-pin.p1{animation-delay:.15s;fill:var(--cat-traffic);}
+  .route-pin.p2{animation-delay:.5s;fill:var(--cat-info);}
+  .route-pin.p3{animation-delay:.85s;fill:var(--cat-access);}
+  .route-pin.p4{animation-delay:1.2s;fill:var(--cat-env);}
+  .route-pin.p5{animation-delay:1.5s;fill:var(--cat-facility);}
+  @keyframes draw{to{stroke-dashoffset:0;}}
+  @keyframes popin{from{opacity:0;transform:scale(0);}to{opacity:1;transform:scale(1);}}
+  .eyebrow{font-size:13px;font-weight:800;letter-spacing:.12em;color:var(--teal);text-transform:uppercase;}
+  .hero h1{font-size:clamp(28px,5vw,44px);line-height:1.25;margin:10px 0 14px;letter-spacing:-0.03em;font-weight:800;}
+  .hero h1 em{font-style:normal;color:var(--teal);}
+  .hero p.lead{font-size:16px;color:var(--ink-soft);max-width:480px;margin:0 auto 26px;line-height:1.6;}
+  .hero-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:40px;}
+  .stat-row{
+    display:flex;justify-content:center;gap:14px;flex-wrap:wrap;max-width:560px;margin:0 auto;
+  }
+  .stat-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);
+    padding:18px 30px;min-width:150px;box-shadow:var(--shadow-sm);
+  }
+  .stat-num{font-size:30px;font-weight:800;color:var(--teal-dark);letter-spacing:-0.02em;font-variant-numeric:tabular-nums;}
+  .stat-label{font-size:13px;color:var(--ink-soft);margin-top:2px;}
+
+  .section-block{padding:36px 0;}
+  .section-block h2{font-size:20px;font-weight:800;margin-bottom:16px;letter-spacing:-0.02em;}
+  .cat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;}
+  .cat-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);
+    padding:16px;text-align:left;
+  }
+  .cat-dot{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;margin-bottom:10px;}
+  .cat-card b{display:block;font-size:14.5px;margin-bottom:2px;}
+  .cat-card span{font-size:12.5px;color:var(--ink-soft);}
+
+  .howitworks{display:flex;gap:14px;flex-wrap:wrap;}
+  .how-step{flex:1;min-width:150px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:16px;}
+  .how-step .n{font-size:12px;font-weight:800;color:var(--orange);}
+  .how-step p{font-size:13.5px;color:var(--ink-soft);margin:6px 0 0;line-height:1.5;}
+
+  /* ---------- Home intro ---------- */
+  .intro-lead{
+    font-size:15.5px;line-height:1.8;color:var(--ink-soft);
+    max-width:720px;margin:0 0 18px;
+  }
+  .intro-lead b{color:var(--ink);font-weight:800;}
+  .intro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
+  .intro-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:18px;
+  }
+  .intro-card .ic{font-size:22px;margin-bottom:8px;}
+  .intro-card b{display:block;font-size:15px;margin-bottom:5px;letter-spacing:-0.01em;}
+  .intro-card p{font-size:13.5px;color:var(--ink-soft);margin:0;line-height:1.65;}
+  .scope-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;}
+  .scope-card{border-radius:var(--r-md);padding:18px 20px;border:1px solid var(--line);background:var(--card);}
+  .scope-card.yes{background:var(--green-light);border-color:#C6E4C7;}
+  .scope-card.no{background:#FDECEC;border-color:#F5CFD0;}
+  .scope-card h3{font-size:14.5px;font-weight:800;margin:0 0 10px;}
+  .scope-card.yes h3{color:#2F6E32;}
+  .scope-card.no h3{color:#B32B30;}
+  .scope-card ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink-soft);line-height:1.85;}
+  .home-cta{
+    background:var(--teal);color:#fff;border-radius:var(--r-lg);
+    padding:28px 24px;text-align:center;margin:6px 0 10px;
+  }
+  .home-cta h2{font-size:19px;font-weight:800;margin:0 0 8px;color:#fff;letter-spacing:-0.02em;}
+  .home-cta p{font-size:14px;margin:0 0 18px;color:rgba(255,255,255,0.88);line-height:1.6;}
+  .home-cta .btn-outline{background:#fff;border-color:#fff;}
+
+  /* ---------- Map view ---------- */
+  .filter-bar{
+    display:flex;gap:8px;overflow-x:auto;padding:14px 20px;background:var(--card);
+    border-bottom:1px solid var(--line);position:sticky;top:var(--header-h);z-index:40;
+    -webkit-overflow-scrolling:touch;
+  }
+  .filter-bar::-webkit-scrollbar{display:none;}
+  .chip{
+    flex-shrink:0;display:inline-flex;align-items:center;gap:6px;
+    border:1.5px solid var(--line);background:#fff;border-radius:var(--r-pill);
+    padding:9px 15px;font-size:13.5px;font-weight:700;color:var(--ink-soft);
+  }
+  .chip .dot{width:9px;height:9px;border-radius:50%;}
+  .chip.active{border-color:transparent;color:#fff;}
+  .map-layout{display:flex;flex-direction:column;}
+  /* position+z-index로 별도 쌓임 맥락을 만들어, Leaflet 내부 레이어(z-index 400~700)가
+     헤더·모바일 메뉴·플로팅 버튼 위로 올라오지 않도록 막는다. */
+  #map{width:100%;height:56vh;min-height:360px;background:#DCEAE8;position:relative;z-index:0;}
+  .side-panel{
+    background:var(--card);border-top:1px solid var(--line);
+    padding:16px 20px 90px;
+  }
+  .side-head{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:10px;flex-wrap:wrap;margin:0 0 12px;
+  }
+  .side-panel h3{font-size:14px;color:var(--ink-soft);margin:0 0 12px;font-weight:700;}
+  .side-head h3{margin:0;}
+  .sort-control{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;}
+  .sort-control select{
+    font-family:inherit;font-size:12.5px;font-weight:700;color:var(--teal-dark);
+    background:var(--teal-light);border:1.5px solid #C9E3E1;border-radius:var(--r-pill);
+    padding:7px 12px;cursor:pointer;
+  }
+  .sort-control select:hover{border-color:var(--teal);}
+  .report-list{display:flex;flex-direction:column;gap:10px;}
+  .report-card{
+    display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;
+    background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;
+  }
+  .report-card:hover{border-color:var(--teal);}
+  .report-card .badge{
+    flex-shrink:0;width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;
+  }
+  .report-card .rc-title{font-weight:700;font-size:14.5px;margin:0 0 3px;}
+  .report-card .rc-meta{font-size:12px;color:var(--ink-faint);margin:0 0 2px;}
+  .report-card .rc-empathy{margin-left:auto;flex-shrink:0;font-size:12.5px;color:var(--teal-dark);font-weight:700;white-space:nowrap;}
+
+  .empty-state{
+    text-align:center;padding:38px 20px;color:var(--ink-soft);
+  }
+  .empty-state .icon{font-size:34px;margin-bottom:10px;}
+  .empty-state p{font-size:14px;margin:0 0 16px;line-height:1.55;}
+
+  .fab-report{
+    position:fixed;right:18px;bottom:18px;z-index:55;
+    box-shadow:0 10px 24px rgba(255,107,53,0.40);
+  }
+
+  /* Leaflet custom pins */
+  .custom-pin{background:transparent;border:none;}
+  .pin{
+    width:32px;height:32px;border-radius:50% 50% 50% 0;
+    transform:rotate(-45deg);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 3px 8px rgba(0,0,0,0.30);border:2px solid #fff;
+  }
+  .pin span{transform:rotate(45deg);font-size:14px;}
+  .pin-traffic{background:var(--cat-traffic);}
+  .pin-info{background:var(--cat-info);}
+  .pin-access{background:var(--cat-access);}
+  .pin-env{background:var(--cat-env);}
+  .pin-facility{background:var(--cat-facility);}
+  .pin-etc{background:var(--cat-etc);}
+  /* 방금 등록한 제보 핀은 잠깐 깜빡여서 지도에서 바로 눈에 띄게 한다 */
+  .pin.pin-new{animation:pinpulse 1.1s ease-out 2;}
+  @keyframes pinpulse{
+    0%{box-shadow:0 3px 8px rgba(0,0,0,0.30), 0 0 0 0 rgba(255,107,53,0.60);}
+    70%{box-shadow:0 3px 8px rgba(0,0,0,0.30), 0 0 0 18px rgba(255,107,53,0);}
+    100%{box-shadow:0 3px 8px rgba(0,0,0,0.30), 0 0 0 0 rgba(255,107,53,0);}
+  }
+  .me-dot{width:18px;height:18px;border-radius:50%;background:#2E6BFF;border:3px solid #fff;box-shadow:0 0 0 6px rgba(46,107,255,0.25);}
+  .leaflet-popup-content-wrapper{border-radius:14px;}
+
+  /* ---------- Modal / Detail card ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(10,30,28,0.55);z-index:100;
+    display:none;align-items:flex-end;justify-content:center;padding:0;
+  }
+  .overlay.open{display:flex;}
+  .sheet{
+    background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;
+    max-height:88vh;overflow-y:auto;padding:22px 22px 28px;position:relative;
+    animation:sheetup .28s ease;
+  }
+  @keyframes sheetup{from{transform:translateY(40px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .sheet-close{
+    position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;
+    background:var(--paper);border:1px solid var(--line);font-size:16px;color:var(--ink-soft);
+  }
+  .detail-place{font-size:13px;color:var(--ink-faint);font-weight:700;margin:0 0 6px;}
+  .detail-badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#fff;padding:5px 11px;border-radius:var(--r-pill);margin-bottom:10px;}
+  .detail-title{font-size:19px;font-weight:800;margin:0 0 8px;letter-spacing:-0.02em;line-height:1.4;}
+  .detail-desc{font-size:14.5px;color:var(--ink-soft);line-height:1.65;margin:0 0 16px;}
+  .photo-grid{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+  .photo-grid img{width:84px;height:84px;object-fit:cover;border-radius:12px;border:1px solid var(--line);}
+  .empathy-row{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--teal-light);border-radius:var(--r-md);padding:14px 16px;margin-bottom:18px;
+  }
+  .empathy-row p{margin:0;font-size:14px;color:var(--teal-dark);font-weight:700;}
+  .other-issues h4{font-size:13px;color:var(--ink-soft);margin:0 0 10px;font-weight:700;}
+  .other-issue{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px;}
+  .other-issue span.cnt{color:var(--ink-faint);font-size:12.5px;font-weight:700;}
+
+  .lightbox{position:fixed;inset:0;background:rgba(6,20,18,0.92);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;}
+  .lightbox.open{display:flex;}
+  .lightbox img{max-width:100%;max-height:88vh;border-radius:10px;}
+  .lightbox-close{position:absolute;top:20px;right:20px;background:rgba(255,255,255,0.15);color:#fff;border:none;width:40px;height:40px;border-radius:50%;font-size:18px;}
+
+  /* ---------- Location permission modal ---------- */
+  #locationModal .sheet{max-width:400px;text-align:center;border-radius:22px;margin:auto;padding:30px 26px 26px;}
+  #locationModal .overlay{align-items:center;}
+  .loc-icon{width:56px;height:56px;border-radius:16px;background:var(--teal-light);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px;}
+  #locationModal h3{font-size:19px;font-weight:800;margin:0 0 10px;}
+  #locationModal p{font-size:14px;color:var(--ink-soft);line-height:1.6;margin:0 0 22px;}
+  #locationModal .btn{margin-bottom:10px;}
+
+  /* ---------- 공공시설물 안내 모달 ---------- */
+  #noticeModal .sheet{max-width:440px;border-radius:22px;margin:auto;padding:28px 24px 24px;}
+  .notice-icon{width:56px;height:56px;border-radius:16px;background:var(--teal-light);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px;}
+  #noticeModal h3{font-size:19px;font-weight:800;margin:0 0 10px;text-align:center;line-height:1.45;}
+  #noticeModal .notice-lead{font-size:14px;color:var(--ink-soft);line-height:1.65;margin:0 0 18px;text-align:center;}
+  .notice-block{border-radius:var(--r-md);padding:14px 16px;margin-bottom:10px;font-size:13.5px;line-height:1.75;}
+  .notice-block b{display:block;font-size:13.5px;font-weight:800;margin-bottom:5px;}
+  .notice-block ul{margin:0;padding-left:17px;color:var(--ink-soft);}
+  .notice-block.yes{background:var(--green-light);}
+  .notice-block.yes b{color:#2F6E32;}
+  .notice-block.no{background:#FDECEC;}
+  .notice-block.no b{color:#B32B30;}
+  #noticeModal .btn{margin-top:12px;}
+
+  /* 폼 상단 안내 배너 */
+  .notice-banner{
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--teal-light);border:1px solid #C9E3E1;border-radius:var(--r-md);
+    padding:14px 16px;margin-bottom:24px;
+  }
+  .notice-banner .nb-icon{font-size:18px;flex-shrink:0;line-height:1.4;}
+  .notice-banner p{margin:0;font-size:13.5px;line-height:1.7;color:var(--teal-dark);}
+  .notice-banner b{font-weight:800;}
+  .notice-banner button{
+    background:none;border:none;padding:0;margin-top:6px;font-size:13px;font-weight:800;
+    color:var(--teal-dark);text-decoration:underline;
+  }
+  .field-hint{font-size:12.5px;color:var(--ink-faint);margin:8px 0 0;line-height:1.6;}
+
+  .data-empty{padding:14px 2px;font-size:13.5px;color:var(--ink-faint);line-height:1.6;}
+
+  /* ---------- Report form ---------- */
+  .form-wrap{max-width:560px;margin:0 auto;padding:28px 20px 100px;}
+  .field{margin-bottom:22px;}
+  .field label{display:block;font-size:14px;font-weight:700;margin-bottom:9px;}
+  .field .opt{font-weight:500;color:var(--ink-faint);font-size:12.5px;}
+  .form-cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .pick{
+    border:1.5px solid var(--line);background:#fff;border-radius:var(--r-md);
+    padding:12px 8px;font-size:13.5px;font-weight:700;color:var(--ink-soft);text-align:center;
+  }
+  .pick.active{border-color:var(--teal);background:var(--teal-light);color:var(--teal-dark);}
+  .form-cat-grid .pick{display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 9px;line-height:1.35;}
+  .form-cat-grid .pick .emo{font-size:20px;}
+  /* 카테고리 버튼 안에, 그 항목에 무엇이 해당하는지 예시를 같이 보여준다 */
+  .pick .pick-name{font-size:14px;font-weight:800;}
+  .pick .pick-ex{
+    font-size:11.5px;font-weight:600;color:var(--ink-faint);
+    line-height:1.55;word-break:keep-all;
+  }
+  .pick.active .pick-ex{color:var(--teal-dark);}
+  .cat-guide{
+    display:none;gap:10px;align-items:flex-start;margin-top:10px;
+    background:var(--teal-light);border:1px solid #C9E3E1;border-radius:var(--r-md);
+    padding:12px 14px;
+  }
+  .cat-guide.show{display:flex;}
+  .cat-guide .cg-emo{font-size:18px;flex-shrink:0;line-height:1.5;}
+  .cat-guide b{display:block;font-size:13.5px;font-weight:800;color:var(--teal-dark);margin-bottom:3px;}
+  .cat-guide p{margin:0;font-size:13px;line-height:1.7;color:var(--teal-dark);word-break:keep-all;}
+  input[type=text], textarea{
+    width:100%;border:1.5px solid var(--line);border-radius:var(--r-md);padding:13px 14px;
+    font-size:14.5px;font-family:inherit;background:#fff;color:var(--ink);
+  }
+  textarea{resize:vertical;min-height:90px;}
+  input[type=text]:focus, textarea:focus{border-color:var(--teal);}
+  .photo-upload-btn{
+    display:inline-flex;align-items:center;gap:8px;border:1.5px dashed var(--line);
+    border-radius:var(--r-md);padding:12px 16px;font-size:13.5px;font-weight:700;color:var(--teal-dark);background:#fff;
+  }
+  .photo-hint{font-size:12px;color:var(--ink-faint);margin-top:8px;line-height:1.55;}
+  .thumbs{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+  .thumb{position:relative;width:74px;height:74px;border-radius:12px;overflow:hidden;border:1px solid var(--line);}
+  .thumb img{width:100%;height:100%;object-fit:cover;}
+  .thumb button{
+    position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;
+    background:rgba(10,30,28,0.65);color:#fff;border:none;font-size:11px;line-height:1;
+  }
+  .form-error{font-size:13px;color:var(--red);margin-top:8px;display:none;}
+  .form-error.show{display:block;}
+
+  /* ---------- Data view ---------- */
+  .data-wrap{padding:30px 0 80px;}
+  .data-grid{display:grid;grid-template-columns:1fr;gap:16px;}
+  .data-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;}
+  .data-card h3{font-size:15px;margin:0 0 16px;font-weight:800;}
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+  .bar-row .lbl{width:78px;flex-shrink:0;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;}
+  .bar-track{flex:1;height:10px;background:var(--paper);border-radius:var(--r-pill);overflow:hidden;}
+  .bar-fill{height:100%;border-radius:var(--r-pill);}
+  .bar-row .val{width:34px;text-align:right;font-size:13px;font-weight:700;color:var(--ink-soft);}
+  .top-list{list-style:none;margin:0;padding:0;}
+  .top-list li{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:14px;}
+  .top-list li:first-child{border-top:none;}
+  .top-list .rank{color:var(--orange);font-weight:800;margin-right:8px;}
+  .top-list .cnt{color:var(--ink-faint);font-weight:700;font-size:12.5px;white-space:nowrap;}
+  .region-table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  .region-table td,.region-table th{padding:9px 6px;text-align:left;border-top:1px solid var(--line);}
+  .region-table th{color:var(--ink-soft);font-weight:700;}
+
+  /* ---------- About view ---------- */
+  .about-wrap{max-width:640px;margin:0 auto;padding:40px 20px 80px;}
+  .about-quote{
+    font-size:17px;line-height:1.75;color:var(--ink);background:var(--teal-light);
+    border-radius:var(--r-lg);padding:22px 24px;margin:0 0 26px;font-weight:600;
+  }
+  .about-wrap h2{font-size:17px;font-weight:800;margin:30px 0 12px;}
+  .about-wrap p{font-size:14.5px;line-height:1.75;color:var(--ink-soft);margin:0 0 10px;}
+  .value-flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:800;color:var(--teal-dark);font-size:14px;margin:14px 0;}
+  .value-flow .arrow{color:var(--ink-faint);font-weight:400;}
+  .privacy-list{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:16px 18px;font-size:13.5px;color:var(--ink-soft);line-height:1.8;margin:8px 0 18px;}
+  .tagline{text-align:center;font-size:20px;font-weight:800;margin:34px 0 6px;letter-spacing:-0.02em;}
+
+  footer{text-align:center;padding:26px 20px 40px;color:var(--ink-faint);font-size:12.5px;}
+
+  /* ---------- Toast ---------- */
+  #toastWrap{position:fixed;left:0;right:0;bottom:22px;display:flex;justify-content:center;z-index:300;pointer-events:none;}
+  .toast{
+    background:var(--ink);color:#fff;padding:12px 20px;border-radius:var(--r-pill);
+    font-size:13.5px;font-weight:600;box-shadow:var(--shadow-md);
+    opacity:0;transform:translateY(10px);transition:opacity .25s ease, transform .25s ease;
+    max-width:88vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateY(0);}
+
+  /* ---------- 언어(번역) ---------- */
+  .topbar-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+  .lang-btn{
+    display:inline-flex;align-items:center;gap:6px;
+    background:#fff;border:1.5px solid var(--line);border-radius:var(--r-pill);
+    padding:8px 13px;font-size:13.5px;font-weight:700;color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  .lang-btn:hover{border-color:var(--teal);color:var(--teal-dark);}
+  .lang-btn .globe{font-size:15px;}
+  .mobilemenu .lang-btn{width:100%;justify-content:flex-start;padding:12px 14px;margin-top:4px;}
+
+  #langModal .sheet{max-width:420px;border-radius:22px;margin:auto;padding:28px 24px 24px;}
+  .lang-icon{width:56px;height:56px;border-radius:16px;background:var(--teal-light);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px;}
+  #langModal h3{font-size:19px;font-weight:800;margin:0 0 10px;text-align:center;line-height:1.45;}
+  #langModal .lang-lead{font-size:14px;color:var(--ink-soft);line-height:1.65;margin:0 0 18px;text-align:center;}
+  .lang-list{display:flex;flex-direction:column;gap:8px;}
+  .lang-opt{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    border:1.5px solid var(--line);background:#fff;border-radius:var(--r-md);
+    padding:13px 16px;font-size:14.5px;font-weight:700;color:var(--ink);
+  }
+  .lang-opt:hover{border-color:var(--teal);}
+  .lang-opt .flag{font-size:20px;line-height:1;}
+  .lang-opt .lo-sub{display:block;font-size:12px;font-weight:600;color:var(--ink-faint);margin-top:2px;}
+  .lang-opt.active{border-color:var(--teal);background:var(--teal-light);color:var(--teal-dark);}
+  .lang-opt.active .lo-sub{color:var(--teal);}
+  .lang-opt .check{margin-left:auto;color:var(--teal);font-weight:800;visibility:hidden;}
+  .lang-opt.active .check{visibility:visible;}
+  .lang-note{font-size:12.5px;color:var(--ink-faint);line-height:1.7;margin:14px 0 0;text-align:center;}
+
+  /* ---------- Responsive ---------- */
+  @media (min-width:481px) and (max-width:1024px){
+    .map-layout{flex-direction:row;align-items:stretch;}
+    #map{width:60%;height:calc(100vh - var(--header-h) - 57px);min-height:420px;}
+    .side-panel{width:40%;border-top:none;border-left:1px solid var(--line);max-height:calc(100vh - var(--header-h) - 57px);overflow-y:auto;padding-bottom:20px;}
+  }
+  @media (min-width:1025px){
+    .map-layout{flex-direction:row;align-items:stretch;}
+    #map{width:68%;height:calc(100vh - var(--header-h) - 57px);min-height:460px;}
+    .side-panel{width:32%;border-top:none;border-left:1px solid var(--line);max-height:calc(100vh - var(--header-h) - 57px);overflow-y:auto;padding-bottom:20px;}
+    .data-grid{grid-template-columns:1fr 1fr;}
+    .fab-report{display:none;}
+  }
+  @media (max-width:1024px){
+    nav.mainnav{display:none;}
+    .hamburger{display:flex;}
+  }
+  @media (min-width:1025px){
+    .hamburger{display:none;}
+  }
+  @media (max-width:680px){
+    .form-cat-grid{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .hero-route path, .route-pin, .sheet, .pin.pin-new{animation:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="brand" onclick="reloadHome()" data-i18n-aria="brand_aria" aria-label="제주 불편지도 홈으로 (새로고침)">
+      <img class="brand-logo" src="photo.png" data-i18n-alt="brand_alt" alt="제주 불편지도 로고" width="499" height="283"> <span data-i18n="brand">제주 불편 지도</span>
+    </button>
+    <nav class="mainnav" data-i18n-aria="nav_aria" aria-label="주 메뉴">
+      <button class="navlink" data-view="home" onclick="showView('home')" data-i18n="nav_home">🏠 홈</button>
+      <button class="navlink" data-view="map" onclick="showView('map')" data-i18n="nav_map">🗺️ 불편 지도</button>
+      <button class="navlink" data-view="report" onclick="showView('report')" data-i18n="nav_report">📍 불편 제보</button>
+      <button class="navlink" data-view="data" onclick="showView('data')" data-i18n="nav_data">📊 데이터</button>
+      <button class="navlink" data-view="about" onclick="showView('about')" data-i18n="nav_about">ℹ️ 소개</button>
+    </nav>
+    <div class="topbar-actions">
+      <button class="lang-btn" onclick="openLangModal()" data-i18n-aria="lang_aria" aria-label="언어 선택 / Change language">
+        <span class="globe">🌐</span><span id="langBtnLabel">한국어</span>
+      </button>
+      <button class="hamburger" onclick="toggleMobileMenu()" data-i18n-aria="menu_aria" aria-label="메뉴 열기">☰</button>
+    </div>
+  </div>
+</header>
+<div class="mobilemenu" id="mobileMenu">
+  <button class="navlink" data-view="home" onclick="showView('home')" data-i18n="nav_home">🏠 홈</button>
+  <button class="navlink" data-view="map" onclick="showView('map')" data-i18n="nav_map">🗺️ 불편 지도</button>
+  <button class="navlink" data-view="report" onclick="showView('report')" data-i18n="nav_report">📍 불편 제보</button>
+  <button class="navlink" data-view="data" onclick="showView('data')" data-i18n="nav_data">📊 데이터</button>
+  <button class="navlink" data-view="about" onclick="showView('about')" data-i18n="nav_about">ℹ️ 소개</button>
+  <button class="lang-btn" onclick="openLangModal()"><span class="globe">🌐</span><span data-i18n="lang_menu">언어 / Language</span></button>
+</div>
+
+<!-- ===== HOME ===== -->
+<section class="view active" id="view-home">
+  <div class="container">
+    <div class="hero">
+      <svg class="hero-route" viewBox="0 0 600 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M20,90 C110,15 170,110 270,50 C350,5 420,100 500,45 C535,22 555,55 580,35"/>
+        <circle class="route-pin p1" cx="20" cy="90" r="7"/>
+        <circle class="route-pin p2" cx="270" cy="50" r="7"/>
+        <circle class="route-pin p3" cx="380" cy="70" r="7"/>
+        <circle class="route-pin p4" cx="500" cy="45" r="7"/>
+        <circle class="route-pin p5" cx="580" cy="35" r="7"/>
+      </svg>
+      <p class="eyebrow">JEJU INCONVENIENCE MAP</p>
+      <h1 data-i18n-html="hero_h1">제주, <em>어디가 불편했나요?</em><br>작은 불편이어도 기록해주세요.</h1>
+      <p class="lead" data-i18n="hero_lead">제주에서 발견한 작은 불편을 지도에 기록하고, 시민들의 경험을 모아 더 나은 제주를 만드는 참여형 생활지도입니다.</p>
+      <div class="hero-actions">
+        <button class="btn btn-outline" onclick="showView('map')" data-i18n="btn_view_map">🗺️ 불편 지도 보기</button>
+        <button class="btn btn-primary" onclick="showView('report')" data-i18n="btn_report">📍 불편 제보하기</button>
+      </div>
+      <div class="stat-row">
+        <div class="stat-card"><div class="stat-num" id="statTotalReports">-</div><div class="stat-label" data-i18n="stat_total">현재까지 발견된 불편</div></div>
+        <div class="stat-card"><div class="stat-num" id="statParticipants">-</div><div class="stat-label" data-i18n="stat_participants">함께 참여한 사람</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-block" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
+    <div class="container">
+      <h2 data-i18n="intro_h2">「제주 불편 지도」란?</h2>
+      <p class="intro-lead" data-i18n-html="intro_lead">
+        제주에는 이미 수많은 지도와 관광정보 서비스가 있습니다. 하지만 기존 지도에서는 <b>시민이 직접 불편을 제보</b>하거나, <br>
+        <b>사람들이 실제로 어느 장소에서 어떤 불편을 겪었는지</b> 한눈에 확인하기 어렵습니다<br>
+        「제주 불편 지도」는 시민이 직접 <b>공공시설물의 불편 및 안전상 문제</b>를 지도에 기록하고,
+        같은 경험을 한 사람들이 공감하면서 <b>개인의 작은 경험을 지역의 데이터로</b> 바꾸는 참여형 생활지도입니다.
+      </p>
+      <div class="intro-grid">
+        <div class="intro-card">
+          <div class="ic">🙋</div>
+          <b data-i18n="intro_c1_t">누구나 기록할 수 있어요</b>
+          <p data-i18n="intro_c1_p">로그인도, 복잡한 민원 절차도 없습니다. 불편했던 장소와 상황을 1분이면 남길 수 있어요.</p>
+        </div>
+        <div class="intro-card">
+          <div class="ic">👥</div>
+          <b data-i18n="intro_c2_t">혼자가 아니라 함께</b>
+          <p data-i18n="intro_c2_p">"나도 불편했어요" 버튼으로 공감이 쌓이면, 나 혼자만의 불편이 아니었다는 게 드러납니다.</p>
+        </div>
+        <div class="intro-card">
+          <div class="ic">📊</div>
+          <b data-i18n="intro_c3_t">경험이 데이터가 돼요</b>
+          <p data-i18n="intro_c3_p">반복되는 제보는 지역별·유형별 통계로 정리되어, 실제로 개선이 필요한 장소를 보여줍니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="container">
+      <h2 data-i18n="scope_h2">어떤 제보를 받나요</h2>
+      <p class="intro-lead" style="margin-bottom:14px;" data-i18n-html="scope_lead">
+        이 지도는 <b>공공시설물에 대한 불편이나 안전상 문제</b>만 다룹니다. <br>
+        사람이 아니라 <b>공간과 환경의 문제</b>를 찾는 것이 목적이에요.
+      </p>
+      <div class="scope-grid">
+        <div class="scope-card yes">
+          <h3 data-i18n="scope_yes_h3">✅ 이런 제보를 받아요</h3>
+          <ul>
+            <li data-i18n="scope_yes_1">버스정류장 · 도로 · 인도 · 횡단보도</li>
+            <li data-i18n="scope_yes_2">공공 표지판 · 안내판 · 노선도</li>
+            <li data-i18n="scope_yes_3">공중화장실 · 공원 · 쉼터 · 벤치</li>
+            <li data-i18n="scope_yes_4">가로등 · 공공 쓰레기통 · 경사로 등 편의시설</li>
+          </ul>
+        </div>
+        <div class="scope-card no">
+          <h3 data-i18n="scope_no_h3">🚫 이런 제보는 받지 않아요</h3>
+          <ul>
+            <li data-i18n="scope_no_1">특정 가게 · 개인 · 업체에 대한 불만</li>
+            <li data-i18n="scope_no_2">특정인을 지목하거나 비방하는 내용</li>
+            <li data-i18n="scope_no_3">이름 · 연락처 · 얼굴 등 개인정보가 담긴 내용</li>
+            <li data-i18n="scope_no_4">공공시설물과 관련 없는 개인적인 민원</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-block" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
+    <div class="container">
+      <h2 data-i18n="cat_h2">불편 카테고리</h2>
+      <div class="cat-grid" id="homeCatGrid"></div>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="container">
+      <h2 data-i18n="how_h2">어떻게 참여하나요</h2>
+      <div class="howitworks">
+        <div class="how-step"><div class="n">01</div><p data-i18n="how_1">불편했던 장소를 직접 적고, 불편의 종류를 골라주세요.</p></div>
+        <div class="how-step"><div class="n">02</div><p data-i18n="how_2">제목과 상황을 짧게 남겨주세요. 사진을 더해도 좋아요.</p></div>
+        <div class="how-step"><div class="n">03</div><p data-i18n="how_3">같은 경험을 한 사람들이 공감하면, 반복되는 문제가 지도 위 데이터로 드러납니다.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="container">
+      <div class="home-cta">
+        <h2 data-i18n="cta_h2">오늘 제주에서 불편했던 곳이 있나요?</h2>
+        <p data-i18n="cta_p">작은 기록 하나하나가 모여, 제주의 내일을 바꿉니다.</p>
+        <div class="hero-actions" style="margin-bottom:0;">
+          <button class="btn btn-outline" onclick="showView('report')" data-i18n="btn_report">📍 불편 제보하기</button>
+          <button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.6);background:transparent;" onclick="showView('about')" data-i18n="cta_btn_more">ℹ️ 더 알아보기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer data-i18n="footer">© 2026 제주 불편 지도 · 시민참여형 프로토타입</footer>
+</section>
+
+<!-- ===== MAP ===== -->
+<section class="view" id="view-map">
+  <div class="filter-bar" id="filterBar"></div>
+  <div class="map-layout">
+    <div id="map" role="region" data-i18n-aria="map_aria" aria-label="제주 불편 지도"></div>
+    <div class="side-panel">
+      <div class="side-head">
+        <h3 id="sideListTitle">전체 제보 목록</h3>
+        <div class="sort-control">
+          <label class="sr-only" for="sortSelect" data-i18n="sort_label">제보 정렬 순서</label>
+          <select id="sortSelect" onchange="setSort(this.value)" data-i18n-aria="sort_label" aria-label="제보 정렬 순서">
+            <option value="date" selected data-i18n="sort_date">⌄ 제보 날짜 (최신순)</option>
+            <option value="empathy" data-i18n="sort_empathy">⌄ 공감 수 (많은순)</option>
+          </select>
+        </div>
+      </div>
+      <div class="report-list" id="reportList"></div>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <div class="icon">🗺️</div>
+        <p id="emptyStateText">아직 등록된 제보가 없어요.<br>첫 제보를 남겨보세요!</p>
+        <button class="btn btn-primary btn-sm" onclick="showView('report')" data-i18n="btn_report">📍 불편 제보하기</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== REPORT ===== -->
+<section class="view" id="view-report">
+  <div class="form-wrap">
+    <h2 style="font-size:21px;font-weight:800;margin-bottom:4px;" data-i18n="rep_h2">불편 제보하기</h2>
+    <p style="color:var(--ink-soft);font-size:14px;margin-top:0;margin-bottom:20px;" data-i18n="rep_sub">위치 → 종류 → 내용, 3단계면 충분해요.</p>
+
+    <div class="notice-banner">
+      <span class="nb-icon">ℹ️</span>
+      <div>
+        <p data-i18n-html="rep_notice"><b>「제주 불편 지도」는 공공시설물에 대한 불편·문제점만 제보받습니다.</b><br>
+        버스정류장, 표지판, 인도, 공중화장실, 가로등, 공원 같은 공공시설물이 대상이며,
+        특정 가게·개인에 대한 불만이나 개인정보가 담긴 제보는 등록하지 말아주세요.</p>
+        <button type="button" onclick="openPublicNotice()" data-i18n="rep_notice_btn">안내문 다시 보기</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="reportPlace" data-i18n="rep_place_label">어디였나요?</label>
+      <input type="text" id="reportPlace" data-i18n-ph="rep_place_ph" placeholder="예: 제주시 노형동 ○○사거리 버스정류장" maxlength="60">
+      <p class="field-hint" data-i18n="rep_place_hint">불편했던 공공시설물의 위치를 자유롭게 적어주세요. (읍·면·동 이름이 들어가면 지도에 더 정확히 표시돼요)</p>
+    </div>
+
+    <div class="field">
+      <label data-i18n="rep_cat_label">어떤 불편인가요?</label>
+      <p class="field-hint" style="margin:0 0 10px;" data-i18n="rep_cat_hint">각 항목 아래에 어떤 불편이 해당하는지 예시를 적어두었어요. 가장 가까운 항목을 골라주세요.</p>
+      <div class="form-cat-grid" id="reportCatGrid"></div>
+      <div class="cat-guide" id="catGuide" aria-live="polite"></div>
+    </div>
+
+    <div class="field">
+      <label for="reportTitle" data-i18n="rep_title_label">제목</label>
+      <input type="text" id="reportTitle" data-i18n-ph="rep_title_ph" placeholder="예: 버스 방향이 헷갈려요" maxlength="40">
+    </div>
+
+    <div class="field">
+      <label for="reportDesc"><span data-i18n="rep_desc_label">구체적으로 설명해 주세요</span> <span class="opt" data-i18n="rep_desc_opt">(선택)</span></label>
+      <textarea id="reportDesc" data-i18n-ph="rep_desc_ph" placeholder="어떤 상황이었는지 알려주세요."></textarea>
+    </div>
+
+    <div class="field">
+      <label><span data-i18n="rep_photo_label">사진으로 보여주세요</span> <span class="opt" data-i18n="rep_photo_opt">(선택, 최대 3장)</span></label>
+      <label class="photo-upload-btn" for="photoInput" data-i18n="rep_photo_btn">📷 사진 추가하기</label>
+      <input type="file" id="photoInput" accept="image/*" multiple style="display:none;">
+      <div class="thumbs" id="thumbs"></div>
+      <p class="photo-hint" data-i18n="rep_photo_hint">사람 얼굴이나 번호판이 나오지 않도록 장소·시설 위주로 찍어주세요. 이미지 파일만, 5MB 이하로 첨부해주세요.</p>
+    </div>
+
+    <div class="form-error" id="formError" data-i18n="err_required">필수 항목을 입력해주세요.</div>
+    <button class="btn btn-primary btn-block" id="submitBtn" style="margin-top:6px;" onclick="submitReport()" data-i18n="submit_btn" disabled>📍 불편 등록하기</button>
+  </div>
+</section>
+
+<!-- ===== DATA ===== -->
+<section class="view" id="view-data">
+  <div class="container data-wrap">
+    <h2 style="font-size:21px;font-weight:800;margin-bottom:18px;" data-i18n="data_h2">데이터로 보는 제주의 불편</h2>
+    <div class="data-grid">
+      <div class="data-card">
+        <h3 data-i18n="data_cat_top3">카테고리별 제보 건수 Top 3</h3>
+        <div id="catTop3"></div>
+      </div>
+      <div class="data-card">
+        <h3 data-i18n="data_pop_top3">가장 많이 공감된 불편 Top 3</h3>
+        <ol class="top-list" id="popularTop3" style="list-style:none;"></ol>
+      </div>
+      <div class="data-card" style="grid-column:1 / -1;">
+        <h3 data-i18n="data_region">지역별 통계</h3>
+        <table class="region-table">
+          <thead><tr><th data-i18n="th_region">지역</th><th data-i18n="th_count">제보 건수</th><th data-i18n="th_empathy">총 공감 수</th></tr></thead>
+          <tbody id="regionStatsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ABOUT ===== -->
+<section class="view" id="view-about">
+  <div class="about-wrap">
+    <p class="about-quote" data-i18n="about_quote">"제주에는 이미 수많은 지도와 관광정보 서비스가 있습니다. 하지만 그 지도에서 사람들이 실제로 어디에서 불편했는지까지 확인하기는 어렵습니다. 「제주 불편 지도」는 시민이 직접 공공시설물의 불편을 지도에 기록하고, 같은 경험을 한 사람들이 공감하면서 개인의 작은 경험을 지역의 데이터로 바꾸는 참여형 지도입니다."</p>
+
+    <h2 data-i18n="about_h_value">핵심 가치</h2>
+    <div class="value-flow">
+      <span data-i18n="flow_1">발견</span><span class="arrow">→</span><span data-i18n="flow_2">기록</span><span class="arrow">→</span><span data-i18n="flow_3">공감</span><span class="arrow">→</span><span data-i18n="flow_4">데이터</span><span class="arrow">→</span><span data-i18n="flow_5">변화</span>
+    </div>
+    <p data-i18n="about_value_p">평소 지나쳤던 불편을 발견하고, 지도에 기록하고, 다른 사람의 경험과 연결되고, 반복되는 문제가 데이터로 확인되면, 개선이 필요한 장소가 드러납니다.</p>
+
+    <h2 data-i18n="about_h_privacy">개인정보 및 악용 방지</h2>
+    <div class="privacy-list" data-i18n-html="about_privacy">
+      제보 대상: 버스정류장, 표지판, 인도, 공중화장실, 가로등, 공원 등 <b>공공시설물</b>에 대한 불편이나 문제점만 받습니다.<br><br>
+      받지 않는 정보: 이름, 전화번호, 주소, 학교, 얼굴 사진, 개인 SNS 등 특정 개인 식별 정보<br><br>
+      사진 첨부 시: 사진은 공간·환경의 불편을 보여주는 용도로만 사용합니다. 얼굴, 자동차 번호판, 문패·명패 등 특정 개인이나 소유주를 식별할 수 있는 내용이 찍힌 사진은 업로드하지 않도록 안내합니다.<br><br>
+      허용하지 않는 제보: 특정인을 지목하는 내용 — 이 지도의 목적은 사람이 아니라 공간과 환경의 문제를 발견하는 것입니다.
+    </div>
+
+    <h2 data-i18n="about_h_scope">이번 버전에서 구현하지 않는 것</h2>
+    <p data-i18n="about_scope_p">로그인 · 실제 회원가입 · AI 기능 · 실제 민원 접수 · 서버/DB · 제주 전체 실데이터 수집은 5시간 프로토타입 범위에서 제외했습니다. 지도는 Leaflet(OpenStreetMap)으로 실제 구현했고, 제보 데이터는 서버 대신 접속한 브라우저에 저장되어 새로고침해도 남아 있습니다. 다만 다른 기기·다른 브라우저와는 공유되지 않고, 브라우저 저장 데이터를 지우면 함께 사라집니다.</p>
+
+    <p class="tagline" data-i18n="about_tagline">"지도에 없는 제주를 기록합니다."</p>
+  </div>
+  <footer data-i18n="footer">© 2026 제주 불편 지도 · 시민참여형 프로토타입</footer>
+</section>
+
+<!-- ===== Floating report button (mobile) ===== -->
+<button class="btn btn-primary fab-report" onclick="showView('report')" data-i18n="fab_report" data-i18n-aria="btn_report_aria" aria-label="불편 제보하기">📍 제보하기</button>
+
+<!-- ===== 언어(번역) 선택 모달 ===== -->
+<div class="overlay" id="langModal" style="align-items:center;">
+  <div class="sheet">
+    <button class="sheet-close" onclick="closeLangModal()" data-i18n-aria="close_aria" aria-label="Close">✕</button>
+    <div class="lang-icon">🌐</div>
+    <h3 data-i18n="lang_title">어떤 언어로 볼까요?</h3>
+    <p class="lang-lead" data-i18n="lang_lead">보기 편한 언어를 골라주세요. 언제든지 위쪽 🌐 버튼에서 다시 바꿀 수 있어요.</p>
+    <div class="lang-list" id="langList"></div>
+    <p class="lang-note" data-i18n="lang_note">화면 안내문만 번역되며, 시민들이 직접 남긴 제보 내용은 작성된 언어 그대로 표시됩니다.</p>
+    <button class="btn btn-ghost btn-block" style="margin-top:14px;" onclick="closeLangModal()" data-i18n="lang_close">닫기</button>
+  </div>
+</div>
+
+<!-- ===== Location permission modal ===== -->
+<div class="overlay" id="locationModal">
+  <div class="sheet">
+    <div class="loc-icon">📍</div>
+    <h3 data-i18n="loc_title">내 위치를 확인할까요?</h3>
+    <p data-i18n="loc_desc">현재 위치를 기준으로 지도를 보여드릴게요. 위치 정보는 기기에서만 사용되며 저장되지 않습니다.</p>
+    <button class="btn btn-primary btn-block" onclick="allowLocation()" data-i18n="loc_allow">허용하고 내 위치 보기</button>
+    <button class="btn btn-ghost btn-block" onclick="declineLocation()" data-i18n="loc_decline">괜찮아요, 제주 전체 볼게요</button>
+  </div>
+</div>
+
+<!-- ===== 공공시설물 안내 모달 ===== -->
+<div class="overlay" id="noticeModal" style="align-items:center;">
+  <div class="sheet">
+    <div class="notice-icon">🏛️</div>
+    <h3 data-i18n="notice_title">공공시설물 불편만 제보받아요</h3>
+    <p class="notice-lead" data-i18n-html="notice_lead">「제주 불편 지도」는 시민 모두가 함께 쓰는 <b>공공시설물</b>의 불편이나 문제점을 모으는 지도입니다.</p>
+
+    <div class="notice-block yes">
+      <b data-i18n="scope_yes_h3">✅ 이런 제보를 받아요</b>
+      <ul>
+        <li data-i18n="scope_yes_1">버스정류장 · 도로 · 인도 · 횡단보도</li>
+        <li data-i18n="scope_yes_2">공공 표지판 · 안내판 · 노선도</li>
+        <li data-i18n="scope_yes_3">공중화장실 · 공원 · 쉼터 · 벤치</li>
+        <li data-i18n="scope_yes_4">가로등 · 공공 쓰레기통 · 경사로 등 편의시설</li>
+      </ul>
+    </div>
+    <div class="notice-block no">
+      <b data-i18n="scope_no_h3">🚫 이런 제보는 받지 않아요</b>
+      <ul>
+        <li data-i18n="scope_no_1">특정 가게 · 개인 · 업체에 대한 불만</li>
+        <li data-i18n="scope_no_2">특정인을 지목하거나 비방하는 내용</li>
+        <li data-i18n="scope_no_3">이름 · 연락처 · 얼굴 등 개인정보가 담긴 내용</li>
+      </ul>
+    </div>
+
+    <button class="btn btn-primary btn-block" onclick="closePublicNotice()" data-i18n="notice_ok">확인했어요, 제보할게요</button>
+    <button class="btn btn-ghost btn-block" onclick="closePublicNotice(); showView('home');" data-i18n="notice_home">홈으로 돌아가기</button>
+  </div>
+</div>
+
+<!-- ===== Detail sheet ===== -->
+<div class="overlay" id="detailModal">
+  <div class="sheet">
+    <button class="sheet-close" onclick="closeDetail()" data-i18n-aria="close_aria" aria-label="닫기">✕</button>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<!-- ===== Lightbox ===== -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox(event)" data-i18n-aria="close_aria" aria-label="닫기">✕</button>
+  <img id="lightboxImg" src="" data-i18n-alt="photo_zoom_alt" alt="첨부 사진 확대 보기">
+</div>
+
+<div id="toastWrap"><div class="toast" id="toast"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ============ 카테고리 정의 ============
+   이름·설명·예시 문구는 언어별로 I18N에서 가져온다. (name은 구글 시트 전송용 한국어 원본) */
+const CATEGORIES = {
+  traffic:  { name:'교통',   emoji:'🚌', color:'var(--cat-traffic)',  hex:'#E5484D' },
+  info:     { name:'안내',   emoji:'🪧', color:'var(--cat-info)',     hex:'#EAAB00' },
+  access:   { name:'접근성', emoji:'♿', color:'var(--cat-access)',   hex:'#3B82F6' },
+  env:      { name:'환경',   emoji:'🌿', color:'var(--cat-env)',      hex:'#22B36B' },
+  facility: { name:'시설',   emoji:'🏢', color:'var(--cat-facility)', hex:'#9B5DE5' },
+  etc:      { name:'기타',   emoji:'💬', color:'var(--cat-etc)',      hex:'#7B8794' }
+};
+const CAT_KEYS = Object.keys(CATEGORIES);
+
+/* 현재 언어 기준 카테고리 이름 / 짧은 설명 / 폼에 보여줄 예시 / 자세한 안내 */
+function catName(k){ return t('cat_' + k + '_name'); }
+function catDesc(k){ return t('cat_' + k + '_desc'); }
+function catEx(k){ return t('cat_' + k + '_ex'); }
+function catGuide(k){ return t('cat_' + k + '_guide'); }
+
+/* ============ 다국어(번역) 사전 ============
+   화면 안내 문구만 번역한다. 시민이 직접 쓴 제보 내용·장소명은 원문 그대로 둔다. */
+const LANGS = [
+  { code:'ko', flag:'🇰🇷', label:'한국어',  sub:'Korean' },
+  { code:'en', flag:'🇺🇸', label:'English', sub:'영어 / English' },
+  { code:'ja', flag:'🇯🇵', label:'日本語',  sub:'일본어 / Japanese' },
+  { code:'zh', flag:'🇨🇳', label:'中文(简体)', sub:'중국어 / Chinese' }
+];
+const LANG_CODES = LANGS.map(l => l.code);
+
+const I18N = {
+ko:{
+  html_lang:'ko',
+  doc_title:'제주 불편지도 · Jeju Inconvenience Map',
+  brand:'제주 불편 지도',
+  brand_aria:'제주 불편지도 홈으로 (새로고침)',
+  brand_alt:'제주 불편지도 로고',
+  nav_aria:'주 메뉴',
+  nav_home:'🏠 홈', nav_map:'🗺️ 불편 지도', nav_report:'📍 불편 제보', nav_data:'📊 데이터', nav_about:'ℹ️ 소개',
+  menu_aria:'메뉴 열기', close_aria:'닫기',
+  lang_aria:'언어 선택 / Change language',
+  lang_menu:'언어 / Language',
+  lang_title:'어떤 언어로 볼까요?',
+  lang_lead:'보기 편한 언어를 골라주세요. 언제든지 위쪽 🌐 버튼에서 다시 바꿀 수 있어요.',
+  lang_note:'화면 안내문만 번역되며, 시민들이 직접 남긴 제보 내용은 작성된 언어 그대로 표시됩니다.',
+  lang_close:'닫기',
+  toast_lang:'한국어로 바꿨어요 🌐',
+
+  hero_h1:'제주, <em>어디가 불편했나요?</em><br>작은 불편이어도 기록해주세요.',
+  hero_lead:'제주에서 발견한 작은 불편을 지도에 기록하고, 시민들의 경험을 모아 더 나은 제주를 만드는 참여형 생활지도입니다.',
+  btn_view_map:'🗺️ 불편 지도 보기',
+  btn_report:'📍 불편 제보하기',
+  btn_report_aria:'불편 제보하기',
+  fab_report:'📍 제보하기',
+  stat_total:'현재까지 발견된 불편',
+  stat_participants:'함께 참여한 사람',
+  unit_count:'건', unit_people:'명',
+
+  intro_h2:'「제주 불편 지도」란?',
+  intro_lead:'제주에는 이미 수많은 지도와 관광정보 서비스가 있습니다. 하지만 기존 지도에서는 <b>시민이 직접 불편을 제보</b>하거나, <br><b>사람들이 실제로 어느 장소에서 어떤 불편을 겪었는지</b> 한눈에 확인하기 어렵습니다<br>「제주 불편 지도」는 시민이 직접 <b>공공시설물의 불편 및 안전상 문제</b>를 지도에 기록하고, 같은 경험을 한 사람들이 공감하면서 <b>개인의 작은 경험을 지역의 데이터로</b> 바꾸는 참여형 생활지도입니다.',
+  intro_c1_t:'누구나 기록할 수 있어요',
+  intro_c1_p:'로그인도, 복잡한 민원 절차도 없습니다. 불편했던 장소와 상황을 1분이면 남길 수 있어요.',
+  intro_c2_t:'혼자가 아니라 함께',
+  intro_c2_p:'"나도 불편했어요" 버튼으로 공감이 쌓이면, 나 혼자만의 불편이 아니었다는 게 드러납니다.',
+  intro_c3_t:'경험이 데이터가 돼요',
+  intro_c3_p:'반복되는 제보는 지역별·유형별 통계로 정리되어, 실제로 개선이 필요한 장소를 보여줍니다.',
+
+  scope_h2:'어떤 제보를 받나요',
+  scope_lead:'이 지도는 <b>공공시설물에 대한 불편이나 안전상 문제</b>만 다룹니다. <br>사람이 아니라 <b>공간과 환경의 문제</b>를 찾는 것이 목적이에요.',
+  scope_yes_h3:'✅ 이런 제보를 받아요',
+  scope_yes_1:'버스정류장 · 도로 · 인도 · 횡단보도',
+  scope_yes_2:'공공 표지판 · 안내판 · 노선도',
+  scope_yes_3:'공중화장실 · 공원 · 쉼터 · 벤치',
+  scope_yes_4:'가로등 · 공공 쓰레기통 · 경사로 등 편의시설',
+  scope_no_h3:'🚫 이런 제보는 받지 않아요',
+  scope_no_1:'특정 가게 · 개인 · 업체에 대한 불만',
+  scope_no_2:'특정인을 지목하거나 비방하는 내용',
+  scope_no_3:'이름 · 연락처 · 얼굴 등 개인정보가 담긴 내용',
+  scope_no_4:'공공시설물과 관련 없는 개인적인 민원',
+
+  cat_h2:'불편 카테고리',
+  how_h2:'어떻게 참여하나요',
+  how_1:'불편했던 장소를 직접 적고, 불편의 종류를 골라주세요.',
+  how_2:'제목과 상황을 짧게 남겨주세요. 사진을 더해도 좋아요.',
+  how_3:'같은 경험을 한 사람들이 공감하면, 반복되는 문제가 지도 위 데이터로 드러납니다.',
+  cta_h2:'오늘 제주에서 불편했던 곳이 있나요?',
+  cta_p:'작은 기록 하나하나가 모여, 제주의 내일을 바꿉니다.',
+  cta_btn_more:'ℹ️ 더 알아보기',
+  footer:'© 2026 제주 불편 지도 · 시민참여형 프로토타입',
+
+  map_aria:'제주 불편 지도',
+  filter_all:'🗺️ 전체',
+  side_title_all:'전체 제보 목록 ({n}건)',
+  side_title_cat:'{cat} 제보 ({n}건)',
+  sort_label:'제보 정렬 순서',
+  sort_date:'⌄ 제보 날짜 (최신순)',
+  sort_empathy:'⌄ 공감 수 (많은순)',
+  empty_all:'아직 등록된 제보가 없어요.<br>첫 제보를 남겨보세요!',
+  empty_cat:'아직 이 카테고리의 제보가 없어요.<br>첫 제보를 남겨보세요!',
+  me_location:'내 위치',
+
+  rep_h2:'불편 제보하기',
+  rep_sub:'위치 → 종류 → 내용, 3단계면 충분해요.',
+  rep_notice:'<b>「제주 불편 지도」는 공공시설물에 대한 불편·문제점만 제보받습니다.</b><br>버스정류장, 표지판, 인도, 공중화장실, 가로등, 공원 같은 공공시설물이 대상이며, 특정 가게·개인에 대한 불만이나 개인정보가 담긴 제보는 등록하지 말아주세요.',
+  rep_notice_btn:'안내문 다시 보기',
+  rep_place_label:'어디였나요?',
+  rep_place_ph:'예: 제주시 노형동 ○○사거리 버스정류장',
+  rep_place_hint:'불편했던 공공시설물의 위치를 자유롭게 적어주세요. (읍·면·동 이름이 들어가면 지도에 더 정확히 표시돼요)',
+  rep_cat_label:'어떤 불편인가요?',
+  rep_cat_hint:'각 항목 아래에 어떤 불편이 해당하는지 예시를 적어두었어요. 가장 가까운 항목을 골라주세요.',
+  rep_title_label:'제목',
+  rep_title_ph:'예: 버스 방향이 헷갈려요',
+  rep_desc_label:'구체적으로 설명해 주세요',
+  rep_desc_opt:'(선택)',
+  rep_desc_ph:'어떤 상황이었는지 알려주세요.',
+  rep_photo_label:'사진으로 보여주세요',
+  rep_photo_opt:'(선택, 최대 3장)',
+  rep_photo_btn:'📷 사진 추가하기',
+  rep_photo_hint:'사람 얼굴이나 번호판이 나오지 않도록 장소·시설 위주로 찍어주세요. 이미지 파일만, 5MB 이하로 첨부해주세요.',
+  photo_alt:'첨부 사진', photo_prev_alt:'첨부 사진 미리보기', photo_zoom_alt:'첨부 사진 확대 보기', photo_del_aria:'사진 삭제',
+  err_required:'필수 항목을 입력해주세요.',
+  err_photo:'이미지 파일만, 5MB 이하로 첨부해주세요.',
+  submit_btn:'📍 불편 등록하기',
+  toast_submitted:'제보가 등록되었습니다',
+  toast_saved_nophoto:'저장 공간이 부족해 사진은 저장되지 않았어요',
+  toast_save_failed:'저장 공간이 부족해 새로고침하면 사라질 수 있어요',
+
+  data_h2:'데이터로 보는 제주의 불편',
+  data_cat_top3:'카테고리별 제보 건수 Top 3',
+  data_pop_top3:'가장 많이 공감된 불편 Top 3',
+  data_region:'지역별 통계',
+  th_region:'지역', th_count:'제보 건수', th_empathy:'총 공감 수',
+  data_empty_cat:'아직 제보가 없어 통계를 보여드릴 수 없어요.<br>첫 제보를 남기면 이곳에 카테고리별 통계가 쌓입니다.',
+  data_empty_pop:'아직 공감된 제보가 없어요.',
+  data_empty_region:'아직 지역별 데이터가 없어요.',
+
+  about_quote:'"제주에는 이미 수많은 지도와 관광정보 서비스가 있습니다. 하지만 그 지도에서 사람들이 실제로 어디에서 불편했는지까지 확인하기는 어렵습니다. 「제주 불편 지도」는 시민이 직접 공공시설물의 불편을 지도에 기록하고, 같은 경험을 한 사람들이 공감하면서 개인의 작은 경험을 지역의 데이터로 바꾸는 참여형 지도입니다."',
+  about_h_value:'핵심 가치',
+  flow_1:'발견', flow_2:'기록', flow_3:'공감', flow_4:'데이터', flow_5:'변화',
+  about_value_p:'평소 지나쳤던 불편을 발견하고, 지도에 기록하고, 다른 사람의 경험과 연결되고, 반복되는 문제가 데이터로 확인되면, 개선이 필요한 장소가 드러납니다.',
+  about_h_privacy:'개인정보 및 악용 방지',
+  about_privacy:'제보 대상: 버스정류장, 표지판, 인도, 공중화장실, 가로등, 공원 등 <b>공공시설물</b>에 대한 불편이나 문제점만 받습니다.<br><br>받지 않는 정보: 이름, 전화번호, 주소, 학교, 얼굴 사진, 개인 SNS 등 특정 개인 식별 정보<br><br>사진 첨부 시: 사진은 공간·환경의 불편을 보여주는 용도로만 사용합니다. 얼굴, 자동차 번호판, 문패·명패 등 특정 개인이나 소유주를 식별할 수 있는 내용이 찍힌 사진은 업로드하지 않도록 안내합니다.<br><br>허용하지 않는 제보: 특정인을 지목하는 내용 — 이 지도의 목적은 사람이 아니라 공간과 환경의 문제를 발견하는 것입니다.',
+  about_h_scope:'이번 버전에서 구현하지 않는 것',
+  about_scope_p:'로그인 · 실제 회원가입 · AI 기능 · 실제 민원 접수 · 서버/DB · 제주 전체 실데이터 수집은 5시간 프로토타입 범위에서 제외했습니다. 지도는 Leaflet(OpenStreetMap)으로 실제 구현했고, 제보 데이터는 서버 대신 접속한 브라우저에 저장되어 새로고침해도 남아 있습니다. 다만 다른 기기·다른 브라우저와는 공유되지 않고, 브라우저 저장 데이터를 지우면 함께 사라집니다.',
+  about_tagline:'"지도에 없는 제주를 기록합니다."',
+
+  loc_title:'내 위치를 확인할까요?',
+  loc_desc:'현재 위치를 기준으로 지도를 보여드릴게요. 위치 정보는 기기에서만 사용되며 저장되지 않습니다.',
+  loc_allow:'허용하고 내 위치 보기',
+  loc_decline:'괜찮아요, 제주 전체 볼게요',
+  toast_no_location:'위치 정보를 가져올 수 없어 제주 전체 지도를 보여드려요',
+
+  notice_title:'공공시설물 불편만 제보받아요',
+  notice_lead:'「제주 불편 지도」는 시민 모두가 함께 쓰는 <b>공공시설물</b>의 불편이나 문제점을 모으는 지도입니다.',
+  notice_ok:'확인했어요, 제보할게요',
+  notice_home:'홈으로 돌아가기',
+
+  detail_empathy:'👥 {n}명이 같은 불편을 경험했습니다.',
+  detail_empathy_btn:'🙋 나도 불편했어요',
+  detail_empathized:'✓ 공감했어요',
+  detail_others:'— 이 장소의 다른 불편 —',
+  toast_empathy:'공감했습니다 🙋',
+
+  cat_traffic_name:'교통',   cat_traffic_desc:'버스, 정류장, 주차, 보행, 자전거',
+  cat_traffic_ex:'버스 · 정류장 · 주차 · 보행로 · 자전거',
+  cat_traffic_guide:'버스와 정류장, 주차 공간, 인도·보행로, 자전거 도로, 횡단보도처럼 이동과 관련된 불편이 여기에 해당해요.',
+  cat_info_name:'안내',      cat_info_desc:'표지판, 길찾기, 안내문, 외국어 안내',
+  cat_info_ex:'표지판 · 길찾기 · 안내문 · 노선도',
+  cat_info_guide:'표지판이 없거나 헷갈리는 경우, 안내판·노선도가 낡거나 틀린 경우, 외국어 안내가 없는 경우가 여기에 해당해요.',
+  cat_access_name:'접근성',  cat_access_desc:'계단, 경사로, 장애인 편의시설, 유모차',
+  cat_access_ex:'계단 · 경사로 · 휠체어 · 유모차 · 점자블록',
+  cat_access_guide:'휠체어·유모차가 지나가기 어려운 계단과 턱, 없거나 가파른 경사로, 끊긴 점자블록, 고장 난 엘리베이터가 여기에 해당해요.',
+  cat_env_name:'환경',       cat_env_desc:'쓰레기, 악취, 소음, 조명, 가로등',
+  cat_env_ex:'쓰레기 · 악취 · 소음 · 어두운 길 · 가로등',
+  cat_env_guide:'쌓인 쓰레기와 악취, 심한 소음, 가로등이 없어 어두운 길, 훼손된 화단·나무처럼 주변 환경의 문제가 여기에 해당해요.',
+  cat_facility_name:'시설',  cat_facility_desc:'화장실, 휴게시설, 공공시설',
+  cat_facility_ex:'공중화장실 · 벤치 · 쉼터 · 공공건물',
+  cat_facility_guide:'공중화장실, 벤치·쉼터·정자, 공원 시설, 공공건물처럼 시설 자체가 부족하거나 고장·파손된 경우가 여기에 해당해요.',
+  cat_etc_name:'기타',       cat_etc_desc:'위 항목에 해당하지 않는 공공시설물 불편',
+  cat_etc_ex:'위 항목에 없는 공공시설물 불편',
+  cat_etc_guide:'앞의 다섯 가지에 딱 들어맞지 않는 공공시설물 불편이라면 기타를 골라주세요. 내용은 아래에 자세히 적어주시면 좋아요.'
+},
+
+en:{
+  html_lang:'en',
+  doc_title:'Jeju Inconvenience Map',
+  brand:'Jeju Inconvenience Map',
+  brand_aria:'Back to the Jeju Inconvenience Map home (reload)',
+  brand_alt:'Jeju Inconvenience Map logo',
+  nav_aria:'Main menu',
+  nav_home:'🏠 Home', nav_map:'🗺️ Map', nav_report:'📍 Report', nav_data:'📊 Data', nav_about:'ℹ️ About',
+  menu_aria:'Open menu', close_aria:'Close',
+  lang_aria:'Change language',
+  lang_menu:'Language',
+  lang_title:'Which language would you like?',
+  lang_lead:'Pick the language you are most comfortable with. You can change it any time from the 🌐 button at the top.',
+  lang_note:'Only the interface is translated. Reports written by residents are shown in the language they were written in.',
+  lang_close:'Close',
+  toast_lang:'Switched to English 🌐',
+
+  hero_h1:'Jeju — <em>where did you run into trouble?</em><br>Even the smallest inconvenience is worth recording.',
+  hero_lead:'A participatory community map: record the small inconveniences you find in Jeju, and let shared experiences build a better Jeju.',
+  btn_view_map:'🗺️ View the map',
+  btn_report:'📍 Report an issue',
+  btn_report_aria:'Report an issue',
+  fab_report:'📍 Report',
+  stat_total:'Inconveniences found so far',
+  stat_participants:'People who joined in',
+  unit_count:'', unit_people:'',
+
+  intro_h2:'What is the Jeju Inconvenience Map?',
+  intro_lead:'Jeju already has plenty of maps and tourist information services. But on those maps it is hard for <b>residents to report an inconvenience themselves</b>, <br>or to see at a glance <b>where people actually ran into problems and what kind</b>.<br>The Jeju Inconvenience Map lets residents record <b>problems and safety issues with public facilities</b> directly on a map. As others who had the same experience add their support, <b>small personal experiences turn into local data</b>.',
+  intro_c1_t:'Anyone can record it',
+  intro_c1_p:'No sign-up, no complicated complaint procedure. One minute is enough to note the place and what happened.',
+  intro_c2_t:'Not alone, but together',
+  intro_c2_p:'When people tap "I had the same problem", it becomes clear that the inconvenience was never yours alone.',
+  intro_c3_t:'Experience becomes data',
+  intro_c3_p:'Repeated reports are compiled into statistics by region and type, revealing the places that truly need fixing.',
+
+  scope_h2:'What kind of reports do we accept?',
+  scope_lead:'This map covers only <b>inconveniences or safety issues with public facilities</b>. <br>The goal is to find problems in <b>spaces and the environment</b> — not with people.',
+  scope_yes_h3:'✅ Reports we welcome',
+  scope_yes_1:'Bus stops · roads · sidewalks · crosswalks',
+  scope_yes_2:'Public signs · information boards · route maps',
+  scope_yes_3:'Public restrooms · parks · rest areas · benches',
+  scope_yes_4:'Street lights · public bins · ramps and other amenities',
+  scope_no_h3:'🚫 Reports we do not accept',
+  scope_no_1:'Complaints about a specific shop, person, or business',
+  scope_no_2:'Content that names or slanders a specific person',
+  scope_no_3:'Content with personal data such as names, contacts, or faces',
+  scope_no_4:'Personal complaints unrelated to public facilities',
+
+  cat_h2:'Categories',
+  how_h2:'How to take part',
+  how_1:'Write down where the problem was and choose the type of inconvenience.',
+  how_2:'Add a short title and description. A photo helps too.',
+  how_3:'As people with the same experience add their support, recurring problems surface as data on the map.',
+  cta_h2:'Did anything inconvenience you in Jeju today?',
+  cta_p:'Every small record adds up and changes the Jeju of tomorrow.',
+  cta_btn_more:'ℹ️ Learn more',
+  footer:'© 2026 Jeju Inconvenience Map · A civic participation prototype',
+
+  map_aria:'Jeju inconvenience map',
+  filter_all:'🗺️ All',
+  side_title_all:'All reports ({n})',
+  side_title_cat:'{cat} reports ({n})',
+  sort_label:'Sort reports',
+  sort_date:'⌄ Date reported (newest)',
+  sort_empathy:'⌄ Support count (most)',
+  empty_all:'No reports yet.<br>Be the first to add one!',
+  empty_cat:'No reports in this category yet.<br>Be the first to add one!',
+  me_location:'My location',
+
+  rep_h2:'Report an inconvenience',
+  rep_sub:'Place → type → details. Three steps is all it takes.',
+  rep_notice:'<b>The Jeju Inconvenience Map only accepts reports about public facilities.</b><br>Bus stops, signs, sidewalks, public restrooms, street lights, parks and the like are in scope. Please do not post complaints about a specific shop or person, or anything containing personal data.',
+  rep_notice_btn:'Read the notice again',
+  rep_place_label:'Where was it?',
+  rep_place_ph:'e.g. Bus stop at the ○○ intersection, Nohyeong-dong, Jeju City',
+  rep_place_hint:'Describe where the public facility is, in your own words. (Including a district name helps place it more accurately on the map.)',
+  rep_cat_label:'What kind of inconvenience was it?',
+  rep_cat_hint:'Each option lists examples of what belongs to it. Pick the closest match.',
+  rep_title_label:'Title',
+  rep_title_ph:'e.g. The bus direction is confusing',
+  rep_desc_label:'Tell us more',
+  rep_desc_opt:'(optional)',
+  rep_desc_ph:'Let us know what the situation was like.',
+  rep_photo_label:'Show it with a photo',
+  rep_photo_opt:'(optional, up to 3)',
+  rep_photo_btn:'📷 Add a photo',
+  rep_photo_hint:'Please photograph the place or facility itself, avoiding faces and licence plates. Image files only, 5MB or less.',
+  photo_alt:'Attached photo', photo_prev_alt:'Attached photo preview', photo_zoom_alt:'Enlarged view of the attached photo', photo_del_aria:'Remove photo',
+  err_required:'Please fill in the required fields.',
+  err_photo:'Image files only, 5MB or less.',
+  submit_btn:'📍 Submit report',
+  toast_submitted:'Your report has been added',
+  toast_saved_nophoto:'Storage was full, so the photos were not saved',
+  toast_save_failed:'Storage is full — this report may disappear when you reload',
+
+  data_h2:'Jeju inconveniences in data',
+  data_cat_top3:'Top 3 categories by number of reports',
+  data_pop_top3:'Top 3 most supported inconveniences',
+  data_region:'Statistics by region',
+  th_region:'Region', th_count:'Reports', th_empathy:'Total support',
+  data_empty_cat:'No reports yet, so there are no statistics to show.<br>Once the first report arrives, category statistics will build up here.',
+  data_empty_pop:'No supported reports yet.',
+  data_empty_region:'No regional data yet.',
+
+  about_quote:'"Jeju already has plenty of maps and tourist information services. But those maps cannot tell you where people actually ran into trouble. The Jeju Inconvenience Map lets residents record problems with public facilities directly on a map, and as others who had the same experience add their support, small personal experiences turn into local data."',
+  about_h_value:'Core values',
+  flow_1:'Notice', flow_2:'Record', flow_3:'Support', flow_4:'Data', flow_5:'Change',
+  about_value_p:'Notice the inconveniences you usually walk past, record them on the map, connect with other people, and once recurring problems show up in the data, the places that need fixing become visible.',
+  about_h_privacy:'Privacy and abuse prevention',
+  about_privacy:'What we collect: only inconveniences or problems with <b>public facilities</b> such as bus stops, signs, sidewalks, public restrooms, street lights and parks.<br><br>What we do not collect: personally identifying information such as names, phone numbers, addresses, schools, face photos or personal social media.<br><br>About photos: photos are used only to show problems with a space or environment. Please do not upload photos showing faces, licence plates, name plates, or anything else that could identify a person or owner.<br><br>What is not allowed: content that singles out a specific person. The purpose of this map is to find problems in spaces and environments, not with people.',
+  about_h_scope:'Not included in this version',
+  about_scope_p:'Login, real sign-up, AI features, real complaint filing, a server/database, and full real-world data collection across Jeju are outside the scope of this 5-hour prototype. The map itself is built with Leaflet (OpenStreetMap), and reports are stored in your browser instead of on a server, so they survive a reload. They are not shared with other devices or browsers, and they disappear if you clear your browser data.',
+  about_tagline:'"Recording the Jeju that is not on the map."',
+
+  loc_title:'Shall we check your location?',
+  loc_desc:'We will centre the map on where you are now. Location data is used on your device only and is never stored.',
+  loc_allow:'Allow and show my location',
+  loc_decline:'No thanks, show all of Jeju',
+  toast_no_location:'We could not get your location, so here is the whole of Jeju',
+
+  notice_title:'Public facilities only',
+  notice_lead:'The Jeju Inconvenience Map collects problems with the <b>public facilities</b> that everyone shares.',
+  notice_ok:'Got it, let me report',
+  notice_home:'Back to home',
+
+  detail_empathy:'👥 {n} people have experienced the same problem.',
+  detail_empathy_btn:'🙋 I had this problem too',
+  detail_empathized:'✓ Supported',
+  detail_others:'— Other issues at this place —',
+  toast_empathy:'Support added 🙋',
+
+  cat_traffic_name:'Transport', cat_traffic_desc:'Buses, stops, parking, walking, cycling',
+  cat_traffic_ex:'Bus · stop · parking · sidewalk · bicycle',
+  cat_traffic_guide:'Anything to do with getting around: buses and bus stops, parking, sidewalks and footpaths, cycle lanes, and crosswalks.',
+  cat_info_name:'Signage', cat_info_desc:'Signs, wayfinding, notices, foreign-language info',
+  cat_info_ex:'Signs · wayfinding · notices · route maps',
+  cat_info_guide:'Missing or confusing signs, worn or incorrect information boards and route maps, and places with no foreign-language guidance.',
+  cat_access_name:'Accessibility', cat_access_desc:'Stairs, ramps, accessible facilities, strollers',
+  cat_access_ex:'Stairs · ramps · wheelchairs · strollers · tactile paving',
+  cat_access_guide:'Steps and kerbs that wheelchairs or strollers cannot pass, missing or steep ramps, broken tactile paving, and out-of-service lifts.',
+  cat_env_name:'Environment', cat_env_desc:'Litter, odours, noise, lighting, street lights',
+  cat_env_ex:'Litter · odour · noise · dark paths · street lights',
+  cat_env_guide:'Problems in the surroundings: piled-up rubbish and bad smells, heavy noise, paths left dark without street lights, and damaged planting or trees.',
+  cat_facility_name:'Facilities', cat_facility_desc:'Restrooms, rest areas, public buildings',
+  cat_facility_ex:'Public restrooms · benches · shelters · public buildings',
+  cat_facility_guide:'When a facility itself is missing, broken, or damaged: public restrooms, benches, shelters and pavilions, park equipment, and public buildings.',
+  cat_etc_name:'Other', cat_etc_desc:'Public facility issues that fit none of the above',
+  cat_etc_ex:'Public facility issues not listed above',
+  cat_etc_guide:'If the problem with a public facility does not fit any of the five categories above, choose Other and describe it in detail below.'
+},
+
+ja:{
+  html_lang:'ja',
+  doc_title:'済州不便マップ · Jeju Inconvenience Map',
+  brand:'済州不便マップ',
+  brand_aria:'済州不便マップのホームへ（再読み込み）',
+  brand_alt:'済州不便マップのロゴ',
+  nav_aria:'メインメニュー',
+  nav_home:'🏠 ホーム', nav_map:'🗺️ 不便マップ', nav_report:'📍 不便を報告', nav_data:'📊 データ', nav_about:'ℹ️ 紹介',
+  menu_aria:'メニューを開く', close_aria:'閉じる',
+  lang_aria:'言語を選ぶ / Change language',
+  lang_menu:'言語 / Language',
+  lang_title:'どの言語で表示しますか？',
+  lang_lead:'見やすい言語を選んでください。上の🌐ボタンからいつでも変更できます。',
+  lang_note:'画面の案内文のみ翻訳されます。市民が書いた報告内容は、書かれた言語のまま表示されます。',
+  lang_close:'閉じる',
+  toast_lang:'日本語に切り替えました 🌐',
+
+  hero_h1:'済州、<em>どこが不便でしたか？</em><br>小さな不便でも記録してください。',
+  hero_lead:'済州で見つけた小さな不便を地図に記録し、市民の経験を集めてより良い済州をつくる参加型の生活地図です。',
+  btn_view_map:'🗺️ 不便マップを見る',
+  btn_report:'📍 不便を報告する',
+  btn_report_aria:'不便を報告する',
+  fab_report:'📍 報告する',
+  stat_total:'これまでに見つかった不便',
+  stat_participants:'参加した人',
+  unit_count:'件', unit_people:'人',
+
+  intro_h2:'「済州不便マップ」とは？',
+  intro_lead:'済州にはすでに数多くの地図や観光情報サービスがあります。しかし既存の地図では、<b>市民が自分で不便を報告する</b>ことも、<br><b>人々が実際にどの場所でどんな不便を経験したか</b>を一目で確認することも難しいのが現状です。<br>「済州不便マップ」は、市民が自ら<b>公共施設の不便や安全上の問題</b>を地図に記録し、同じ経験をした人が共感することで<b>個人の小さな経験を地域のデータに</b>変える参加型の生活地図です。',
+  intro_c1_t:'誰でも記録できます',
+  intro_c1_p:'ログインも、複雑な申請手続きもありません。不便だった場所と状況を1分で残せます。',
+  intro_c2_t:'ひとりではなく、みんなで',
+  intro_c2_p:'「私も不便でした」ボタンで共感が集まると、それが自分だけの不便ではなかったことが見えてきます。',
+  intro_c3_t:'経験がデータになります',
+  intro_c3_p:'繰り返される報告は地域別・種類別の統計にまとまり、本当に改善が必要な場所を示してくれます。',
+
+  scope_h2:'どんな報告を受け付けますか',
+  scope_lead:'この地図は<b>公共施設に関する不便や安全上の問題</b>だけを扱います。<br>人ではなく<b>空間と環境の問題</b>を見つけることが目的です。',
+  scope_yes_h3:'✅ こんな報告を受け付けます',
+  scope_yes_1:'バス停 · 道路 · 歩道 · 横断歩道',
+  scope_yes_2:'公共の標識 · 案内板 · 路線図',
+  scope_yes_3:'公衆トイレ · 公園 · 休憩所 · ベンチ',
+  scope_yes_4:'街灯 · 公共ゴミ箱 · スロープなどの設備',
+  scope_no_h3:'🚫 こんな報告は受け付けません',
+  scope_no_1:'特定の店 · 個人 · 事業者への不満',
+  scope_no_2:'特定の人を名指ししたり中傷したりする内容',
+  scope_no_3:'氏名 · 連絡先 · 顔など個人情報を含む内容',
+  scope_no_4:'公共施設と関係のない個人的な苦情',
+
+  cat_h2:'不便のカテゴリー',
+  how_h2:'参加の方法',
+  how_1:'不便だった場所を書き、不便の種類を選んでください。',
+  how_2:'タイトルと状況を短く書いてください。写真を添えても構いません。',
+  how_3:'同じ経験をした人が共感すると、繰り返される問題が地図上のデータとして見えてきます。',
+  cta_h2:'今日、済州で不便だった場所はありますか？',
+  cta_p:'小さな記録の積み重ねが、済州の明日を変えます。',
+  cta_btn_more:'ℹ️ もっと知る',
+  footer:'© 2026 済州不便マップ · 市民参加型プロトタイプ',
+
+  map_aria:'済州不便マップ',
+  filter_all:'🗺️ すべて',
+  side_title_all:'すべての報告（{n}件）',
+  side_title_cat:'{cat}の報告（{n}件）',
+  sort_label:'報告の並び順',
+  sort_date:'⌄ 報告日（新しい順）',
+  sort_empathy:'⌄ 共感数（多い順）',
+  empty_all:'まだ登録された報告がありません。<br>最初の報告を残してみてください！',
+  empty_cat:'このカテゴリーの報告はまだありません。<br>最初の報告を残してみてください！',
+  me_location:'現在地',
+
+  rep_h2:'不便を報告する',
+  rep_sub:'場所 → 種類 → 内容、3ステップで完了です。',
+  rep_notice:'<b>「済州不便マップ」は公共施設に関する不便・問題のみを受け付けます。</b><br>バス停、標識、歩道、公衆トイレ、街灯、公園などの公共施設が対象です。特定の店や個人への不満、個人情報を含む報告は登録しないでください。',
+  rep_notice_btn:'案内文をもう一度見る',
+  rep_place_label:'どこでしたか？',
+  rep_place_ph:'例：済州市老衡洞○○交差点のバス停',
+  rep_place_hint:'不便だった公共施設の場所を自由に書いてください。（邑・面・洞の名前が入ると地図により正確に表示されます）',
+  rep_cat_label:'どんな不便ですか？',
+  rep_cat_hint:'それぞれの項目に何が当てはまるか、例を書いてあります。いちばん近いものを選んでください。',
+  rep_title_label:'タイトル',
+  rep_title_ph:'例：バスの方向が分かりにくい',
+  rep_desc_label:'具体的に説明してください',
+  rep_desc_opt:'（任意）',
+  rep_desc_ph:'どんな状況だったか教えてください。',
+  rep_photo_label:'写真で見せてください',
+  rep_photo_opt:'（任意、最大3枚）',
+  rep_photo_btn:'📷 写真を追加',
+  rep_photo_hint:'人の顔やナンバープレートが写らないよう、場所・施設を中心に撮ってください。画像ファイルのみ、5MB以下で添付してください。',
+  photo_alt:'添付写真', photo_prev_alt:'添付写真のプレビュー', photo_zoom_alt:'添付写真の拡大表示', photo_del_aria:'写真を削除',
+  err_required:'必須項目を入力してください。',
+  err_photo:'画像ファイルのみ、5MB以下で添付してください。',
+  submit_btn:'📍 不便を登録する',
+  toast_submitted:'報告が登録されました',
+  toast_saved_nophoto:'保存容量が足りず、写真は保存されませんでした',
+  toast_save_failed:'保存容量が足りず、再読み込みすると消える場合があります',
+
+  data_h2:'データで見る済州の不便',
+  data_cat_top3:'カテゴリー別 報告件数 Top 3',
+  data_pop_top3:'最も共感された不便 Top 3',
+  data_region:'地域別の統計',
+  th_region:'地域', th_count:'報告件数', th_empathy:'共感数の合計',
+  data_empty_cat:'まだ報告がないため統計を表示できません。<br>最初の報告があると、ここにカテゴリー別の統計がたまります。',
+  data_empty_pop:'まだ共感された報告がありません。',
+  data_empty_region:'まだ地域別のデータがありません。',
+
+  about_quote:'「済州にはすでに数多くの地図や観光情報サービスがあります。しかしその地図では、人々が実際にどこで不便を感じたかまでは分かりません。『済州不便マップ』は、市民が自ら公共施設の不便を地図に記録し、同じ経験をした人が共感することで、個人の小さな経験を地域のデータに変える参加型の地図です。」',
+  about_h_value:'大切にしている価値',
+  flow_1:'発見', flow_2:'記録', flow_3:'共感', flow_4:'データ', flow_5:'変化',
+  about_value_p:'普段は通り過ぎていた不便に気づき、地図に記録し、他の人の経験とつながり、繰り返される問題がデータで確認されると、改善が必要な場所が見えてきます。',
+  about_h_privacy:'個人情報と悪用の防止',
+  about_privacy:'受け付ける対象：バス停、標識、歩道、公衆トイレ、街灯、公園などの<b>公共施設</b>に関する不便や問題のみです。<br><br>受け付けない情報：氏名、電話番号、住所、学校、顔写真、個人SNSなど特定の個人を識別できる情報。<br><br>写真の添付について：写真は空間・環境の不便を示すためだけに使います。顔、車のナンバープレート、表札など、特定の個人や所有者が分かる写真はアップロードしないでください。<br><br>認められない報告：特定の人を名指しする内容 — この地図の目的は、人ではなく空間と環境の問題を見つけることです。',
+  about_h_scope:'今回のバージョンで実装しないもの',
+  about_scope_p:'ログイン・実際の会員登録・AI機能・実際の苦情受付・サーバー/DB・済州全域の実データ収集は、5時間のプロトタイプの範囲から除きました。地図はLeaflet（OpenStreetMap）で実装しており、報告データはサーバーではなくお使いのブラウザに保存されるため、再読み込みしても残ります。ただし他の端末やブラウザとは共有されず、ブラウザの保存データを消すと一緒に消えます。',
+  about_tagline:'「地図にない済州を記録します。」',
+
+  loc_title:'現在地を確認しますか？',
+  loc_desc:'現在地を基準に地図を表示します。位置情報は端末内でのみ使われ、保存されません。',
+  loc_allow:'許可して現在地を見る',
+  loc_decline:'結構です、済州全体を見ます',
+  toast_no_location:'位置情報を取得できないため、済州全体の地図を表示します',
+
+  notice_title:'公共施設の不便のみ受け付けます',
+  notice_lead:'「済州不便マップ」は、市民みんなが使う<b>公共施設</b>の不便や問題を集める地図です。',
+  notice_ok:'確認しました、報告します',
+  notice_home:'ホームに戻る',
+
+  detail_empathy:'👥 {n}人が同じ不便を経験しています。',
+  detail_empathy_btn:'🙋 私も不便でした',
+  detail_empathized:'✓ 共感しました',
+  detail_others:'— この場所の他の不便 —',
+  toast_empathy:'共感しました 🙋',
+
+  cat_traffic_name:'交通', cat_traffic_desc:'バス、バス停、駐車、歩行、自転車',
+  cat_traffic_ex:'バス · バス停 · 駐車 · 歩道 · 自転車',
+  cat_traffic_guide:'バスとバス停、駐車スペース、歩道、自転車道、横断歩道など、移動に関わる不便がここに当てはまります。',
+  cat_info_name:'案内', cat_info_desc:'標識、道案内、案内文、外国語案内',
+  cat_info_ex:'標識 · 道案内 · 案内文 · 路線図',
+  cat_info_guide:'標識がない・分かりにくい、案内板や路線図が古い・間違っている、外国語の案内がない場合がここに当てはまります。',
+  cat_access_name:'アクセシビリティ', cat_access_desc:'階段、スロープ、バリアフリー設備、ベビーカー',
+  cat_access_ex:'階段 · スロープ · 車いす · ベビーカー · 点字ブロック',
+  cat_access_guide:'車いすやベビーカーが通りにくい階段や段差、ないまたは急なスロープ、途切れた点字ブロック、故障したエレベーターが当てはまります。',
+  cat_env_name:'環境', cat_env_desc:'ごみ、悪臭、騒音、照明、街灯',
+  cat_env_ex:'ごみ · 悪臭 · 騒音 · 暗い道 · 街灯',
+  cat_env_guide:'たまったごみや悪臭、ひどい騒音、街灯がなく暗い道、傷んだ花壇や樹木など、周辺環境の問題が当てはまります。',
+  cat_facility_name:'施設', cat_facility_desc:'トイレ、休憩施設、公共施設',
+  cat_facility_ex:'公衆トイレ · ベンチ · 休憩所 · 公共の建物',
+  cat_facility_guide:'公衆トイレ、ベンチや休憩所・あずまや、公園の設備、公共の建物など、施設そのものが足りない・壊れている場合が当てはまります。',
+  cat_etc_name:'その他', cat_etc_desc:'上のどれにも当てはまらない公共施設の不便',
+  cat_etc_ex:'上の項目にない公共施設の不便',
+  cat_etc_guide:'前の5つにうまく当てはまらない公共施設の不便なら「その他」を選んでください。内容は下に詳しく書いていただけると助かります。'
+},
+
+zh:{
+  html_lang:'zh-Hans',
+  doc_title:'济州不便地图 · Jeju Inconvenience Map',
+  brand:'济州不便地图',
+  brand_aria:'返回济州不便地图首页（重新加载）',
+  brand_alt:'济州不便地图标志',
+  nav_aria:'主菜单',
+  nav_home:'🏠 首页', nav_map:'🗺️ 不便地图', nav_report:'📍 提交不便', nav_data:'📊 数据', nav_about:'ℹ️ 介绍',
+  menu_aria:'打开菜单', close_aria:'关闭',
+  lang_aria:'选择语言 / Change language',
+  lang_menu:'语言 / Language',
+  lang_title:'想用哪种语言浏览？',
+  lang_lead:'请选择您方便阅读的语言。随时可以通过上方的 🌐 按钮更改。',
+  lang_note:'仅界面文字会被翻译，市民填写的内容将保持原文显示。',
+  lang_close:'关闭',
+  toast_lang:'已切换为中文 🌐',
+
+  hero_h1:'济州，<em>哪里让你感到不便？</em><br>再小的不便也请记录下来。',
+  hero_lead:'把在济州发现的小不便记录到地图上，汇聚市民的经验，共同建设更好的济州的参与式生活地图。',
+  btn_view_map:'🗺️ 查看不便地图',
+  btn_report:'📍 提交不便',
+  btn_report_aria:'提交不便',
+  fab_report:'📍 提交',
+  stat_total:'目前发现的不便',
+  stat_participants:'共同参与的人',
+  unit_count:'件', unit_people:'人',
+
+  intro_h2:'什么是「济州不便地图」？',
+  intro_lead:'济州已经有许多地图和旅游信息服务。但在现有地图上，<b>市民很难自己提交不便</b>，<br>也很难一眼看出<b>人们究竟在哪里遇到了什么样的不便</b>。<br>「济州不便地图」让市民亲手把<b>公共设施的不便和安全问题</b>记录在地图上，有同样经历的人一起共鸣，<b>把个人的小经验变成地区的数据</b>。',
+  intro_c1_t:'人人都能记录',
+  intro_c1_p:'无需登录，也没有复杂的投诉流程。一分钟就能写下不便的地点和情况。',
+  intro_c2_t:'不是一个人，而是大家一起',
+  intro_c2_p:'当大家点击「我也遇到过」，就会发现这份不便从来不只属于你一个人。',
+  intro_c3_t:'经验会变成数据',
+  intro_c3_p:'反复出现的提交会整理成按地区和类型的统计，显示真正需要改善的地方。',
+
+  scope_h2:'我们接受哪些提交',
+  scope_lead:'本地图只处理<b>与公共设施有关的不便或安全问题</b>。<br>目的是发现<b>空间与环境的问题</b>，而不是针对个人。',
+  scope_yes_h3:'✅ 我们接受这类提交',
+  scope_yes_1:'公交站 · 道路 · 人行道 · 人行横道',
+  scope_yes_2:'公共标识 · 指示牌 · 线路图',
+  scope_yes_3:'公共卫生间 · 公园 · 休息处 · 长椅',
+  scope_yes_4:'路灯 · 公共垃圾桶 · 坡道等便民设施',
+  scope_no_h3:'🚫 我们不接受这类提交',
+  scope_no_1:'针对特定店铺 · 个人 · 企业的不满',
+  scope_no_2:'点名或诽谤特定个人的内容',
+  scope_no_3:'含姓名 · 联系方式 · 面孔等个人信息的内容',
+  scope_no_4:'与公共设施无关的个人投诉',
+
+  cat_h2:'不便分类',
+  how_h2:'如何参与',
+  how_1:'写下感到不便的地点，并选择不便的类型。',
+  how_2:'简单写下标题和情况，也可以附上照片。',
+  how_3:'有相同经历的人一起共鸣后，反复出现的问题就会以数据的形式显示在地图上。',
+  cta_h2:'今天在济州有让你不便的地方吗？',
+  cta_p:'每一条小小的记录汇聚起来，就能改变济州的明天。',
+  cta_btn_more:'ℹ️ 了解更多',
+  footer:'© 2026 济州不便地图 · 市民参与式原型',
+
+  map_aria:'济州不便地图',
+  filter_all:'🗺️ 全部',
+  side_title_all:'全部提交（{n}件）',
+  side_title_cat:'{cat}提交（{n}件）',
+  sort_label:'提交排序方式',
+  sort_date:'⌄ 提交日期（最新）',
+  sort_empathy:'⌄ 共鸣数（最多）',
+  empty_all:'还没有已登记的提交。<br>来留下第一条吧！',
+  empty_cat:'该分类还没有提交。<br>来留下第一条吧！',
+  me_location:'我的位置',
+
+  rep_h2:'提交不便',
+  rep_sub:'地点 → 类型 → 内容，三步就够了。',
+  rep_notice:'<b>「济州不便地图」只接收与公共设施有关的不便与问题。</b><br>对象是公交站、标识、人行道、公共卫生间、路灯、公园等公共设施。请勿提交针对特定店铺或个人的不满，以及含有个人信息的内容。',
+  rep_notice_btn:'再看一次说明',
+  rep_place_label:'在哪里？',
+  rep_place_ph:'例：济州市老衡洞○○十字路口的公交站',
+  rep_place_hint:'请自由描述该公共设施的位置。（写上邑·面·洞的名称，可以在地图上更准确地标示）',
+  rep_cat_label:'是哪种不便？',
+  rep_cat_hint:'每个选项下方都写有对应的例子，请选择最接近的一项。',
+  rep_title_label:'标题',
+  rep_title_ph:'例：公交方向让人分不清',
+  rep_desc_label:'请具体说明',
+  rep_desc_opt:'（选填）',
+  rep_desc_ph:'请告诉我们当时是什么情况。',
+  rep_photo_label:'用照片展示',
+  rep_photo_opt:'（选填，最多3张）',
+  rep_photo_btn:'📷 添加照片',
+  rep_photo_hint:'请以地点和设施为主拍摄，避免拍到人脸或车牌。仅限图片文件，大小不超过5MB。',
+  photo_alt:'附加照片', photo_prev_alt:'附加照片预览', photo_zoom_alt:'放大查看附加照片', photo_del_aria:'删除照片',
+  err_required:'请填写必填项。',
+  err_photo:'仅限图片文件，大小不超过5MB。',
+  submit_btn:'📍 登记不便',
+  toast_submitted:'提交已登记',
+  toast_saved_nophoto:'存储空间不足，照片未被保存',
+  toast_save_failed:'存储空间不足，刷新后可能会消失',
+
+  data_h2:'用数据看济州的不便',
+  data_cat_top3:'各分类提交件数 Top 3',
+  data_pop_top3:'最多共鸣的不便 Top 3',
+  data_region:'各地区统计',
+  th_region:'地区', th_count:'提交件数', th_empathy:'共鸣总数',
+  data_empty_cat:'还没有提交，暂时无法显示统计。<br>有了第一条提交后，这里会累积各分类的统计。',
+  data_empty_pop:'还没有获得共鸣的提交。',
+  data_empty_region:'还没有各地区的数据。',
+
+  about_quote:'「济州已经有许多地图和旅游信息服务，但在那些地图上很难看出人们究竟在哪里遇到了不便。『济州不便地图』让市民亲手把公共设施的不便记录在地图上，有同样经历的人一起共鸣，把个人的小经验变成地区的数据。」',
+  about_h_value:'核心价值',
+  flow_1:'发现', flow_2:'记录', flow_3:'共鸣', flow_4:'数据', flow_5:'改变',
+  about_value_p:'发现平时被忽略的不便，记录到地图上，与他人的经验连接起来；当反复出现的问题在数据中得到确认，需要改善的地方就会显现出来。',
+  about_h_privacy:'个人信息与防止滥用',
+  about_privacy:'接收对象：仅接收与公交站、标识、人行道、公共卫生间、路灯、公园等<b>公共设施</b>有关的不便或问题。<br><br>不接收的信息：姓名、电话号码、住址、学校、面部照片、个人社交账号等可识别特定个人的信息。<br><br>关于照片：照片仅用于展示空间与环境的不便。请勿上传拍到人脸、车牌、门牌等可识别特定个人或所有者的照片。<br><br>不允许的提交：点名特定个人的内容 — 本地图的目的是发现空间与环境的问题，而不是针对人。',
+  about_h_scope:'本版本未实现的内容',
+  about_scope_p:'登录、真实注册、AI 功能、真实投诉受理、服务器/数据库、济州全域真实数据采集均不在这个5小时原型的范围内。地图使用 Leaflet（OpenStreetMap）实际实现，提交的数据保存在您的浏览器中而非服务器，因此刷新后依然保留。但不会与其他设备或浏览器共享，清除浏览器数据后也会一并消失。',
+  about_tagline:'「记录地图上没有的济州。」',
+
+  loc_title:'需要确认您的位置吗？',
+  loc_desc:'我们会以您当前的位置为中心显示地图。位置信息仅在设备上使用，不会被保存。',
+  loc_allow:'允许并查看我的位置',
+  loc_decline:'不用了，看济州全域',
+  toast_no_location:'无法获取位置信息，为您显示济州全域地图',
+
+  notice_title:'只接收公共设施的不便',
+  notice_lead:'「济州不便地图」收集的是大家共同使用的<b>公共设施</b>的不便与问题。',
+  notice_ok:'我知道了，去提交',
+  notice_home:'返回首页',
+
+  detail_empathy:'👥 有 {n} 人经历过同样的不便。',
+  detail_empathy_btn:'🙋 我也遇到过',
+  detail_empathized:'✓ 已共鸣',
+  detail_others:'— 这个地点的其他不便 —',
+  toast_empathy:'已共鸣 🙋',
+
+  cat_traffic_name:'交通', cat_traffic_desc:'公交、车站、停车、步行、自行车',
+  cat_traffic_ex:'公交 · 车站 · 停车 · 人行道 · 自行车',
+  cat_traffic_guide:'与出行有关的不便都属于这里：公交与公交站、停车位、人行道、自行车道、人行横道。',
+  cat_info_name:'指引', cat_info_desc:'标识、寻路、告示、外语指引',
+  cat_info_ex:'标识 · 寻路 · 告示 · 线路图',
+  cat_info_guide:'没有标识或标识令人困惑、指示牌与线路图陈旧或有误、缺少外语指引，都属于这里。',
+  cat_access_name:'无障碍', cat_access_desc:'台阶、坡道、无障碍设施、婴儿车',
+  cat_access_ex:'台阶 · 坡道 · 轮椅 · 婴儿车 · 盲道',
+  cat_access_guide:'轮椅或婴儿车难以通过的台阶和路缘、缺失或过陡的坡道、中断的盲道、故障的电梯，都属于这里。',
+  cat_env_name:'环境', cat_env_desc:'垃圾、异味、噪音、照明、路灯',
+  cat_env_ex:'垃圾 · 异味 · 噪音 · 昏暗道路 · 路灯',
+  cat_env_guide:'周边环境的问题：堆积的垃圾与异味、严重噪音、没有路灯而昏暗的道路、受损的花坛与树木。',
+  cat_facility_name:'设施', cat_facility_desc:'卫生间、休息设施、公共设施',
+  cat_facility_ex:'公共卫生间 · 长椅 · 休息处 · 公共建筑',
+  cat_facility_guide:'设施本身不足、损坏或故障的情况：公共卫生间、长椅与休息处、凉亭、公园设施、公共建筑。',
+  cat_etc_name:'其他', cat_etc_desc:'不属于以上任何一项的公共设施不便',
+  cat_etc_ex:'以上未列出的公共设施不便',
+  cat_etc_guide:'如果公共设施的不便无法归入前面五类，请选择「其他」，并在下方详细说明。'
+}
+};
+
+/* 현재 언어 (localStorage에 저장) */
+let currentLang = 'ko';
+
+/* 번역 문구 가져오기. {n} {cat} 같은 자리표시자를 채워준다. */
+function t(key, vars){
+  const pack = I18N[currentLang] || I18N.ko;
+  let s = pack[key];
+  if (s === undefined) s = I18N.ko[key];
+  if (s === undefined) return '';
+  if (vars) Object.keys(vars).forEach(k => { s = s.split('{' + k + '}').join(vars[k]); });
+  return s;
+}
+
+/* 서술형으로 입력된 위치에서 지역을 추정하기 위한 규칙 (앞에 있는 것부터 매칭) */
+const REGION_RULES = [
+  { keys:['서귀포'],        name:'서귀포시', coords:[33.2541,126.5601] },
+  { keys:['성산'],          name:'성산읍',   coords:[33.4383,126.9202] },
+  { keys:['표선'],          name:'표선면',   coords:[33.3262,126.8353] },
+  { keys:['남원'],          name:'남원읍',   coords:[33.2782,126.7167] },
+  { keys:['대정','모슬포'], name:'대정읍',   coords:[33.2247,126.2519] },
+  { keys:['안덕','사계'],   name:'안덕면',   coords:[33.2455,126.3277] },
+  { keys:['한경','고산'],   name:'한경면',   coords:[33.3411,126.1794] },
+  { keys:['협재','금릉'],   name:'협재',     coords:[33.3940,126.2394] },
+  { keys:['한림'],          name:'한림읍',   coords:[33.4141,126.2697] },
+  { keys:['애월','곽지'],   name:'애월읍',   coords:[33.4630,126.3306] },
+  { keys:['조천','함덕'],   name:'조천읍',   coords:[33.5385,126.6360] },
+  { keys:['구좌','월정','세화'], name:'구좌읍', coords:[33.5285,126.8560] },
+  { keys:['우도'],          name:'우도면',   coords:[33.5065,126.9530] },
+  { keys:['공항'],          name:'제주시',   coords:[33.5070,126.4930] },
+  { keys:['제주'],          name:'제주시',   coords:[33.4996,126.5312] }
+];
+const DEFAULT_REGION = { name:'기타', coords:[33.3800,126.5500] };
+
+/* 지역명은 한국어로 저장하고(구글 시트 기준), 화면에 보여줄 때만 언어에 맞게 바꿔 쓴다 */
+const REGION_NAMES = {
+  en:{ '서귀포시':'Seogwipo City', '성산읍':'Seongsan-eup', '표선면':'Pyoseon-myeon', '남원읍':'Namwon-eup',
+       '대정읍':'Daejeong-eup', '안덕면':'Andeok-myeon', '한경면':'Hangyeong-myeon', '협재':'Hyeopjae',
+       '한림읍':'Hallim-eup', '애월읍':'Aewol-eup', '조천읍':'Jocheon-eup', '구좌읍':'Gujwa-eup',
+       '우도면':'Udo-myeon', '제주시':'Jeju City', '기타':'Other' },
+  ja:{ '서귀포시':'西帰浦市', '성산읍':'城山邑', '표선면':'表善面', '남원읍':'南元邑',
+       '대정읍':'大静邑', '안덕면':'安徳面', '한경면':'翰京面', '협재':'挟才',
+       '한림읍':'翰林邑', '애월읍':'涯月邑', '조천읍':'朝天邑', '구좌읍':'旧左邑',
+       '우도면':'牛島面', '제주시':'済州市', '기타':'その他' },
+  zh:{ '서귀포시':'西归浦市', '성산읍':'城山邑', '표선면':'表善面', '남원읍':'南元邑',
+       '대정읍':'大静邑', '안덕면':'安德面', '한경면':'翰京面', '협재':'挟才',
+       '한림읍':'翰林邑', '애월읍':'涯月邑', '조천읍':'朝天邑', '구좌읍':'旧左邑',
+       '우도면':'牛岛面', '제주시':'济州市', '기타':'其他' }
+};
+function regionName(koName){
+  const pack = REGION_NAMES[currentLang];
+  return (pack && pack[koName]) ? pack[koName] : koName;
+}
+
+/* 입력된 장소 문자열에서 지역명과 좌표를 추정 */
+function resolveRegion(placeText){
+  const text = (placeText || '').replace(/\s/g, '');
+  const hit = REGION_RULES.find(rule => rule.keys.some(k => text.includes(k)));
+  return hit ? { name:hit.name, coords:hit.coords } : DEFAULT_REGION;
+}
+
+/* ============ 제보 데이터 ============
+   서버가 없는 프로토타입이므로, 접속한 브라우저의 localStorage에만 저장한다.
+   (다른 기기·다른 브라우저와는 공유되지 않는다) */
+let reports = [];
+let nextReportId = 1;
+
+const STORE_KEY = 'jimReports';
+const STORE_EMPATHY_KEY = 'jimEmpathized';
+
+/* 저장할 값만 골라낸다. _marker(Leaflet 객체)는 순환 참조라 그대로 넣으면 저장이 깨진다. */
+function serializeReport(r){
+  return {
+    id: r.id, location: r.location, place: r.place,
+    lat: r.lat, lng: r.lng, category: r.category,
+    title: r.title, description: r.description,
+    empathyCount: r.empathyCount, photos: r.photos, createdAt: r.createdAt
+  };
+}
+
+/* 저장된 값은 사람이 고칠 수도 있으므로, 화면을 그리다 깨지지 않게 형식을 검사한다 */
+function normalizeStoredReport(raw){
+  if (!raw || typeof raw !== 'object') return null;
+  const id = Number(raw.id), lat = Number(raw.lat), lng = Number(raw.lng);
+  const title = typeof raw.title === 'string' ? raw.title.trim() : '';
+  if (!Number.isFinite(id) || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (!CATEGORIES[raw.category] || !title) return null;
+  const count = Number(raw.empathyCount);
+  const created = typeof raw.createdAt === 'string' && !isNaN(new Date(raw.createdAt)) ? raw.createdAt : new Date().toISOString();
+  return {
+    id: id,
+    location: (typeof raw.location === 'string' && raw.location) ? raw.location : DEFAULT_REGION.name,
+    place: typeof raw.place === 'string' ? raw.place : '',
+    lat: lat, lng: lng,
+    category: raw.category,
+    title: title,
+    description: typeof raw.description === 'string' ? raw.description : '',
+    empathyCount: Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0,
+    /* 사진은 화면에 그대로 끼워 넣으므로, 손상·변조된 값이 섞이지 않도록 이미지 데이터 URL만 통과시킨다 */
+    photos: Array.isArray(raw.photos)
+      ? raw.photos.filter(p => typeof p === 'string' && p.indexOf('data:image/') === 0 && !/['"<>]/.test(p)).slice(0,3)
+      : [],
+    createdAt: created
+  };
+}
+
+function loadStoredReports(){
+  const raw = safeGet(STORE_KEY);
+  if (!raw) return;
+  let data;
+  try { data = JSON.parse(raw); } catch(e) { return; }
+  if (!data || !Array.isArray(data.list)) return;
+
+  reports = data.list.map(normalizeStoredReport).filter(Boolean);
+  const maxId = reports.reduce((m,r) => Math.max(m, r.id), 0);
+  const savedNext = Number(data.nextId);
+  nextReportId = Math.max(maxId + 1, Number.isFinite(savedNext) ? savedNext : 1, 1);
+
+  let ids;
+  try { ids = JSON.parse(safeGet(STORE_EMPATHY_KEY) || '[]'); } catch(e) { ids = []; }
+  if (Array.isArray(ids)) empathizedIds = new Set(ids.map(Number).filter(Number.isFinite));
+}
+
+function tryStore(list){
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v:1, nextId: nextReportId, list: list }));
+    return true;
+  } catch(e) { return false; }
+}
+
+/* 사진은 base64라 용량이 커서 저장소가 꽉 찰 수 있다.
+   그럴 때는 오래된 제보의 사진부터 빼면서 글 내용만이라도 남긴다.
+   (화면에 떠 있는 제보의 사진은 그대로 두므로, 이번 세션에서는 계속 보인다) */
+function saveReports(){
+  const list = reports.map(serializeReport);
+  if (tryStore(list)) return 'ok';
+  for (let i = 0; i < list.length; i++) {
+    if (!list[i].photos.length) continue;
+    list[i] = Object.assign({}, list[i], { photos: [] });
+    if (tryStore(list)) return 'nophoto';
+  }
+  return 'fail';
+}
+
+function saveEmpathized(){
+  safeSet(STORE_EMPATHY_KEY, JSON.stringify(Array.from(empathizedIds)));
+}
+
+/* 구글 시트(Apps Script 웹 앱) 전송 주소 */
+const SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzWFKWhT1HSt2EI1lrEokwvwAmwsAa5YVh_J5n6Q-UnbV1_fXow4q2NTdc_JH-L-Bk3/exec';
+
+/* ============ 상태 ============ */
+let currentFilter = 'all';
+let map, layerGroups = {}, meMarker = null;
+let mapInited = false;
+let userLatLng = null;
+let empathizedIds = new Set();
+let pendingPhotos = []; // {dataUrl}
+let selectedCategory = null;
+let openDetailId = null; // 언어를 바꿨을 때 열려 있던 상세 카드를 다시 그리기 위해 기억
+let sortMode = 'date'; // 'date' | 'empathy' — 기본값은 제보 날짜, 항상 내림차순
+
+/* ============ 초기화 ============ */
+document.addEventListener('DOMContentLoaded', () => {
+  const savedLang = safeGet('jimLang');
+  if (savedLang && LANG_CODES.indexOf(savedLang) !== -1) currentLang = savedLang;
+
+  loadStoredReports(); // 화면을 그리기 전에 저장된 제보를 먼저 되살린다
+
+  buildLangList();
+  applyLang();
+
+  document.getElementById('photoInput').addEventListener('change', handlePhotoSelect);
+  ['reportTitle','reportPlace'].forEach(id => document.getElementById(id).addEventListener('input', validateForm));
+
+  /* 처음 들어온 접속자에게는 언어 선택 팝업을 먼저 띄우고,
+     닫힌 뒤에 위치 권한 팝업을 이어서 보여준다. */
+  if (!savedLang && !sessionStorage.getItem('jimLangPromptShown')) {
+    openLangModal(true);
+  } else if (!sessionStorage.getItem('jimLocationPromptShown')) {
+    document.getElementById('locationModal').classList.add('open');
+  }
+});
+
+/* 사생활 보호 모드 등에서 저장소 접근이 막혀도 화면이 멈추지 않도록 감싼다 */
+function safeGet(key){
+  try { return localStorage.getItem(key); } catch(e) { return null; }
+}
+function safeSet(key, value){
+  try { localStorage.setItem(key, value); } catch(e) {}
+}
+
+/* ============ 언어(번역) ============ */
+let langModalIsIntro = false;
+
+function buildLangList(){
+  document.getElementById('langList').innerHTML = LANGS.map(l =>
+    `<button type="button" class="lang-opt" data-lang="${l.code}" onclick="chooseLang('${l.code}')">
+      <span class="flag">${l.flag}</span>
+      <span>${l.label}<span class="lo-sub">${l.sub}</span></span>
+      <span class="check">✓</span>
+    </button>`
+  ).join('');
+}
+function paintLangOptions(){
+  document.querySelectorAll('#langList .lang-opt').forEach(b =>
+    b.classList.toggle('active', b.dataset.lang === currentLang)
+  );
+}
+function openLangModal(isIntro){
+  langModalIsIntro = isIntro === true;
+  paintLangOptions();
+  document.getElementById('mobileMenu').classList.remove('open');
+  document.getElementById('langModal').classList.add('open');
+}
+function closeLangModal(){
+  document.getElementById('langModal').classList.remove('open');
+  sessionStorage.setItem('jimLangPromptShown', '1');
+  if (langModalIsIntro) {
+    langModalIsIntro = false;
+    if (!sessionStorage.getItem('jimLocationPromptShown')) {
+      document.getElementById('locationModal').classList.add('open');
+    }
+  }
+}
+function chooseLang(code){
+  if (LANG_CODES.indexOf(code) === -1) return;
+  const changed = code !== currentLang;
+  currentLang = code;
+  safeSet('jimLang', code);
+  applyLang();
+  paintLangOptions();
+  closeLangModal();
+  if (changed) showToast(t('toast_lang'));
+}
+
+/* data-i18n 계열 속성이 붙은 요소를 현재 언어로 모두 바꾼 뒤, 스크립트로 그린 부분도 다시 그린다 */
+function applyLang(){
+  document.documentElement.lang = t('html_lang');
+  document.title = t('doc_title');
+
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.querySelectorAll('[data-i18n-alt]').forEach(el => { el.setAttribute('alt', t(el.dataset.i18nAlt)); });
+
+  const btnLabel = document.getElementById('langBtnLabel');
+  const cur = LANGS.find(l => l.code === currentLang);
+  if (btnLabel && cur) btnLabel.textContent = cur.label;
+
+  buildHomeCatGrid();
+  buildFilterBar();
+  buildReportCatGrid();
+  renderReportList();
+  replayStats();
+  renderDataView();
+  if (meMarker) meMarker.bindPopup(t('me_location'));
+  if (openDetailId !== null && document.getElementById('detailModal').classList.contains('open')) openDetail(openDetailId);
+}
+
+function toggleMobileMenu(){
+  document.getElementById('mobileMenu').classList.toggle('open');
+}
+
+/* 로고를 누르면 새로고침해서 홈으로 */
+function reloadHome(){
+  location.reload();
+}
+
+function showView(name){
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('.navlink').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.getElementById('mobileMenu').classList.remove('open');
+  window.scrollTo({top:0, behavior:'instant' in window ? 'instant' : 'auto'});
+  if (name === 'home') replayStats();
+  if (name === 'map') {
+    ensureMapInit();
+    setTimeout(() => map && map.invalidateSize(), 60);
+  }
+  if (name === 'report') openPublicNotice();
+}
+
+/* ============ 공공시설물 안내 모달 ============ */
+function openPublicNotice(){
+  document.getElementById('noticeModal').classList.add('open');
+}
+function closePublicNotice(){
+  document.getElementById('noticeModal').classList.remove('open');
+}
+
+/* ============ 위치 권한 모달 ============ */
+function closeLocationModal(){
+  document.getElementById('locationModal').classList.remove('open');
+  sessionStorage.setItem('jimLocationPromptShown', '1');
+}
+function declineLocation(){
+  closeLocationModal();
+}
+function allowLocation(){
+  closeLocationModal();
+  if (!navigator.geolocation) {
+    showToast(t('toast_no_location'));
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      userLatLng = [pos.coords.latitude, pos.coords.longitude];
+      showView('map');
+      ensureMapInit();
+      applyUserLocation();
+    },
+    () => {
+      showToast(t('toast_no_location'));
+    },
+    { timeout:8000 }
+  );
+}
+function applyUserLocation(){
+  if (!map || !userLatLng) return;
+  map.flyTo(userLatLng, 15, { duration:1.2 });
+  if (meMarker) map.removeLayer(meMarker);
+  meMarker = L.marker(userLatLng, {
+    icon: L.divIcon({ className:'custom-pin', html:'<div class="me-dot"></div>', iconSize:[18,18], iconAnchor:[9,9] })
+  }).addTo(map).bindPopup(t('me_location'));
+}
+
+/* ============ Leaflet 지도 ============ */
+function ensureMapInit(){
+  if (mapInited) return;
+  mapInited = true;
+  map = L.map('map').setView([33.38, 126.55], 10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+  }).addTo(map);
+
+  CAT_KEYS.forEach(k => { layerGroups[k] = L.layerGroup().addTo(map); });
+  reports.forEach(r => addMarkerForReport(r));
+
+  if (userLatLng) applyUserLocation();
+}
+
+function pinIcon(catKey){
+  const cat = CATEGORIES[catKey];
+  return L.divIcon({
+    className:'custom-pin',
+    html: `<div class="pin pin-${catKey}"><span>${cat.emoji}</span></div>`,
+    iconSize:[32,40], iconAnchor:[16,38], popupAnchor:[0,-34]
+  });
+}
+
+/* 같은 제보로 두 번 호출돼도 핀이 겹치지 않도록 이미 만든 마커는 그대로 돌려준다
+   (제보 직후 ensureMapInit()이 지도를 처음 만들면서 마커를 한 번 그리는 경우가 있다) */
+function addMarkerForReport(r){
+  if (r._marker) return r._marker;
+  const marker = L.marker([r.lat, r.lng], { icon: pinIcon(r.category) });
+  marker.on('click', () => openDetail(r.id));
+  marker.addTo(layerGroups[r.category]);
+  r._marker = marker;
+  return marker;
+}
+
+/* 방금 등록한 제보 핀을 잠깐 강조해, 지도에 표시됐다는 걸 바로 알아볼 수 있게 한다 */
+function highlightMarker(r){
+  const el = r._marker && r._marker.getElement();
+  const pin = el && el.querySelector('.pin');
+  if (!pin) return;
+  pin.classList.add('pin-new');
+  setTimeout(() => pin.classList.remove('pin-new'), 2600);
+}
+
+function setFilter(key){
+  currentFilter = key;
+  paintChips();
+  ensureMapInit();
+  CAT_KEYS.forEach(k => {
+    const show = (key === 'all' || key === k);
+    if (show) { if (!map.hasLayer(layerGroups[k])) layerGroups[k].addTo(map); }
+    else { if (map.hasLayer(layerGroups[k])) map.removeLayer(layerGroups[k]); }
+  });
+  renderReportList();
+}
+
+/* ============ UI 빌드 ============ */
+function buildHomeCatGrid(){
+  const wrap = document.getElementById('homeCatGrid');
+  wrap.innerHTML = CAT_KEYS.map(k => {
+    const c = CATEGORIES[k];
+    return `<div class="cat-card">
+      <div class="cat-dot" style="background:${c.hex}22;">${c.emoji}</div>
+      <b>${catName(k)}</b><span>${catDesc(k)}</span>
+    </div>`;
+  }).join('');
+}
+
+function buildFilterBar(){
+  const wrap = document.getElementById('filterBar');
+  const all = `<button class="chip" data-key="all" data-hex="#16231F" onclick="setFilter('all')">${t('filter_all')}</button>`;
+  const rest = CAT_KEYS.map(k => {
+    const c = CATEGORIES[k];
+    return `<button class="chip" data-key="${k}" data-hex="${c.hex}" onclick="setFilter('${k}')">
+      <span class="dot" style="background:${c.hex}"></span>${c.emoji} ${catName(k)}
+    </button>`;
+  }).join('');
+  wrap.innerHTML = all + rest;
+  paintChips();
+}
+
+/* 지금 선택된 필터 칩에만 색을 입힌다 (필터바를 다시 그린 뒤에도 선택 상태를 유지) */
+function paintChips(){
+  document.querySelectorAll('.chip').forEach(c => {
+    const active = c.dataset.key === currentFilter;
+    c.classList.toggle('active', active);
+    c.style.background = active ? c.dataset.hex : '#fff';
+    c.style.borderColor = active ? c.dataset.hex : 'var(--line)';
+    c.style.color = active ? '#fff' : 'var(--ink-soft)';
+  });
+}
+
+/* 제보 폼의 카테고리 선택지. 각 항목에 무엇이 해당하는지 예시를 함께 보여준다. */
+function buildReportCatGrid(){
+  const wrap = document.getElementById('reportCatGrid');
+  wrap.innerHTML = CAT_KEYS.map(k => {
+    const c = CATEGORIES[k];
+    return `<button type="button" class="pick${k === selectedCategory ? ' active' : ''}" onclick="pickCategory('${k}', this)">
+      <span class="emo">${c.emoji}</span>
+      <span class="pick-name">${catName(k)}</span>
+      <span class="pick-ex">${catEx(k)}</span>
+    </button>`;
+  }).join('');
+  renderCatGuide();
+}
+
+/* 고른 카테고리에 어떤 불편이 해당하는지 자세히 안내 */
+function renderCatGuide(){
+  const box = document.getElementById('catGuide');
+  if (!box) return;
+  if (!selectedCategory) {
+    box.classList.remove('show');
+    box.innerHTML = '';
+    return;
+  }
+  const c = CATEGORIES[selectedCategory];
+  box.innerHTML = `<span class="cg-emo">${c.emoji}</span>
+    <div><b>${catName(selectedCategory)}</b><p>${catGuide(selectedCategory)}</p></div>`;
+  box.classList.add('show');
+}
+
+function pickCategory(k, el){
+  selectedCategory = k;
+  document.querySelectorAll('#reportCatGrid .pick').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderCatGuide();
+  validateForm();
+}
+
+/* ============ 리스트 / 통계 ============ */
+function filteredReports(){
+  return currentFilter === 'all' ? reports : reports.filter(r => r.category === currentFilter);
+}
+
+/* 접속자가 고른 정렬 기준 적용 (제보 날짜 / 공감 수, 둘 다 내림차순) */
+function setSort(mode){
+  sortMode = (mode === 'empathy') ? 'empathy' : 'date';
+  renderReportList();
+}
+function sortReports(list){
+  return list.slice().sort((a,b) => {
+    if (sortMode === 'empathy') {
+      if (b.empathyCount !== a.empathyCount) return b.empathyCount - a.empathyCount;
+      return b.id - a.id;
+    }
+    const diff = new Date(b.createdAt) - new Date(a.createdAt);
+    if (diff !== 0) return diff;
+    return b.id - a.id; // 같은 시각이면 나중에 등록된 제보가 위로
+  });
+}
+function formatDate(iso){
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function renderReportList(){
+  const list = sortReports(filteredReports());
+  const listEl = document.getElementById('reportList');
+  const emptyEl = document.getElementById('emptyState');
+  document.getElementById('sideListTitle').textContent = currentFilter === 'all'
+    ? t('side_title_all', { n:list.length })
+    : t('side_title_cat', { n:list.length, cat:catName(currentFilter) });
+
+  if (list.length === 0) {
+    listEl.innerHTML = '';
+    document.getElementById('emptyStateText').innerHTML = t(currentFilter === 'all' ? 'empty_all' : 'empty_cat');
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+  listEl.innerHTML = list.map(r => {
+    const c = CATEGORIES[r.category];
+    return `<button class="report-card" onclick="openDetail(${r.id})">
+      <div class="badge" style="background:${c.hex}">${c.emoji}</div>
+      <div>
+        <p class="rc-title">${escapeHtml(r.title)}</p>
+        <p class="rc-meta">📍 ${escapeHtml(r.place)}</p>
+        <p class="rc-meta">🗓️ ${formatDate(r.createdAt)}</p>
+      </div>
+      <div class="rc-empathy">👥 ${r.empathyCount}</div>
+    </button>`;
+  }).join('');
+}
+
+/* 지금 화면에 찍혀 있는 값 / 진행 중인 애니메이션 프레임 */
+const statShown = {};
+const statFrames = {};
+
+/* 이전 값 → 새 값까지 숫자를 굴려서 보여준다 */
+function animateCount(id, target, suffix){
+  const el = document.getElementById(id);
+  if (!el) return;
+  const from = statShown[id] || 0;
+  statShown[id] = target;
+  if (statFrames[id]) cancelAnimationFrame(statFrames[id]);
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || from === target) {
+    el.textContent = target + suffix;
+    return;
+  }
+  const diff = target - from;
+  const dur = Math.min(1100, 450 + Math.abs(diff) * 70);
+  const start = performance.now();
+  const step = now => {
+    const p = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - p, 3); // ease-out
+    el.textContent = Math.round(from + diff * eased) + suffix;
+    if (p < 1) statFrames[id] = requestAnimationFrame(step);
+    else { el.textContent = target + suffix; statFrames[id] = null; }
+  };
+  statFrames[id] = requestAnimationFrame(step);
+}
+
+function renderStats(){
+  const participants = reports.length + reports.reduce((s,r) => s + r.empathyCount, 0);
+  animateCount('statTotalReports', reports.length, t('unit_count'));
+  animateCount('statParticipants', participants, t('unit_people'));
+}
+
+/* 홈 화면에 들어올 때마다 0부터 다시 세어 올린다 */
+function replayStats(){
+  statShown.statTotalReports = 0;
+  statShown.statParticipants = 0;
+  renderStats();
+}
+
+function renderDataView(){
+  if (reports.length === 0) {
+    document.getElementById('catTop3').innerHTML = `<p class="data-empty">${t('data_empty_cat')}</p>`;
+    document.getElementById('popularTop3').innerHTML = `<li style="border:none;"><span class="data-empty">${t('data_empty_pop')}</span></li>`;
+    document.getElementById('regionStatsBody').innerHTML = `<tr><td colspan="3" class="data-empty">${t('data_empty_region')}</td></tr>`;
+    return;
+  }
+  const counts = {};
+  CAT_KEYS.forEach(k => counts[k] = 0);
+  reports.forEach(r => counts[r.category]++);
+  const maxCount = Math.max(1, ...Object.values(counts));
+  const top3cats = CAT_KEYS.filter(k => counts[k] > 0).sort((a,b) => counts[b]-counts[a]).slice(0,3);
+
+  document.getElementById('catTop3').innerHTML = top3cats.map(k => {
+    const c = CATEGORIES[k];
+    const pct = Math.round((counts[k]/maxCount)*100);
+    return `<div class="bar-row">
+      <div class="lbl">${c.emoji} ${catName(k)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c.hex}"></div></div>
+      <div class="val">${counts[k]}${t('unit_count')}</div>
+    </div>`;
+  }).join('');
+
+  const popular = reports.slice().sort((a,b) => b.empathyCount - a.empathyCount).slice(0,3);
+  document.getElementById('popularTop3').innerHTML = popular.map((r,i) => {
+    const c = CATEGORIES[r.category];
+    return `<li><span><span class="rank">${i+1}</span>${c.emoji} ${escapeHtml(r.title)}</span><span class="cnt">👥 ${r.empathyCount}${t('unit_people')}</span></li>`;
+  }).join('');
+
+  const regionMap = {};
+  reports.forEach(r => {
+    if (!regionMap[r.location]) regionMap[r.location] = { count:0, empathy:0 };
+    regionMap[r.location].count++;
+    regionMap[r.location].empathy += r.empathyCount;
+  });
+  document.getElementById('regionStatsBody').innerHTML = Object.keys(regionMap).map(loc => {
+    const d = regionMap[loc];
+    return `<tr><td>${escapeHtml(regionName(loc))}</td><td>${d.count}${t('unit_count')}</td><td>${d.empathy}${t('unit_people')}</td></tr>`;
+  }).join('');
+}
+
+/* ============ 상세 카드 ============ */
+function openDetail(id){
+  const r = reports.find(x => x.id === id);
+  if (!r) return;
+  const c = CATEGORIES[r.category];
+  const others = reports.filter(o => o.place === r.place && o.id !== r.id).sort((a,b) => b.empathyCount - a.empathyCount);
+  const photosHtml = r.photos.length ? `<div class="photo-grid">${r.photos.map(p => `<img src="${p}" onclick="openLightbox('${p}')" alt="${t('photo_alt')}">`).join('')}</div>` : '';
+  const already = empathizedIds.has(r.id);
+
+  document.getElementById('detailBody').innerHTML = `
+    <p class="detail-place">📍 ${escapeHtml(r.place)}</p>
+    <span class="detail-badge" style="background:${c.hex}">${c.emoji} ${catName(r.category)}</span>
+    <h3 class="detail-title">${escapeHtml(r.title)}</h3>
+    ${r.description ? `<p class="detail-desc">"${escapeHtml(r.description)}"</p>` : ''}
+    ${photosHtml}
+    <div class="empathy-row">
+      <p>${t('detail_empathy', { n:r.empathyCount })}</p>
+      <button class="btn ${already ? 'btn-ghost' : 'btn-primary'} btn-sm" id="empathyBtn" ${already ? 'disabled' : ''} onclick="empathize(${r.id})">
+        ${already ? t('detail_empathized') : t('detail_empathy_btn')}
+      </button>
+    </div>
+    ${others.length ? `<div class="other-issues">
+      <h4>${t('detail_others')}</h4>
+      ${others.map(o => `<div class="other-issue"><span>${CATEGORIES[o.category].emoji} ${escapeHtml(o.title)}</span><span class="cnt">${o.empathyCount}${t('unit_people')}</span></div>`).join('')}
+    </div>` : ''}
+  `;
+  openDetailId = r.id;
+  document.getElementById('detailModal').classList.add('open');
+}
+function closeDetail(){
+  document.getElementById('detailModal').classList.remove('open');
+  openDetailId = null;
+}
+function empathize(id){
+  if (empathizedIds.has(id)) return;
+  empathizedIds.add(id);
+  const r = reports.find(x => x.id === id);
+  r.empathyCount++;
+  saveReports();
+  saveEmpathized();
+  openDetail(id);
+  renderReportList();
+  renderStats();
+  renderDataView();
+  showToast(t('toast_empathy'));
+}
+
+function openLightbox(src){
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox(e){
+  document.getElementById('lightbox').classList.remove('open');
+}
+
+/* ============ 제보 등록 ============ */
+function handlePhotoSelect(e){
+  const files = Array.from(e.target.files || []);
+  const errEl = document.getElementById('formError');
+  for (const file of files) {
+    if (pendingPhotos.length >= 3) { break; }
+    if (!file.type.startsWith('image/')) {
+      errEl.textContent = t('err_photo');
+      errEl.classList.add('show');
+      continue;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      errEl.textContent = t('err_photo');
+      errEl.classList.add('show');
+      continue;
+    }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      pendingPhotos.push(ev.target.result);
+      renderThumbs();
+    };
+    reader.readAsDataURL(file);
+  }
+  e.target.value = '';
+}
+function renderThumbs(){
+  const wrap = document.getElementById('thumbs');
+  wrap.innerHTML = pendingPhotos.map((src, i) =>
+    `<div class="thumb"><img src="${src}" alt="${t('photo_prev_alt')}"><button type="button" onclick="removePhoto(${i})" aria-label="${t('photo_del_aria')}">✕</button></div>`
+  ).join('');
+}
+function removePhoto(i){
+  pendingPhotos.splice(i, 1);
+  renderThumbs();
+}
+
+function validateForm(){
+  const title = document.getElementById('reportTitle').value.trim();
+  const place = document.getElementById('reportPlace').value.trim();
+  const ok = place.length > 0 && selectedCategory && title.length > 0;
+  document.getElementById('submitBtn').disabled = !ok;
+  const errEl = document.getElementById('formError');
+  if (ok) errEl.classList.remove('show');
+  return ok;
+}
+
+function submitReport(){
+  const title = document.getElementById('reportTitle').value.trim();
+  const place = document.getElementById('reportPlace').value.trim();
+  const errEl = document.getElementById('formError');
+  if (!place || !selectedCategory || !title) {
+    errEl.textContent = t('err_required');
+    errEl.classList.add('show');
+    return;
+  }
+  const region = resolveRegion(place);
+  const jitter = () => (Math.random() - 0.5) * 0.02;
+  const newReport = {
+    id: nextReportId++,
+    location: region.name,
+    place: place,
+    lat: region.coords[0] + jitter(),
+    lng: region.coords[1] + jitter(),
+    category: selectedCategory,
+    title: title,
+    description: document.getElementById('reportDesc').value.trim(),
+    empathyCount: 0,
+    photos: pendingPhotos.slice(),
+    createdAt: new Date().toISOString()
+  };
+  reports.push(newReport);
+
+  const saved = saveReports();
+  sendReportToSheet(newReport);
+  resetForm();
+
+  /* 등록하자마자 불편 지도에 보이도록:
+     지도 화면으로 이동 → 핀 추가 → 가려질 수 있는 필터·정렬을 되돌림 → 새 제보 위치로 이동 */
+  showView('map');
+  ensureMapInit();
+  addMarkerForReport(newReport);
+
+  // 다른 카테고리 필터가 걸려 있으면 방금 등록한 핀이 숨겨지므로 '전체'로 되돌린다
+  if (currentFilter !== 'all' && currentFilter !== newReport.category) {
+    setFilter('all');
+  } else if (!map.hasLayer(layerGroups[newReport.category])) {
+    layerGroups[newReport.category].addTo(map);
+  }
+
+  // 공감순으로 보고 있었다면 새 제보가 목록 아래로 밀리므로 최신순으로 되돌린다
+  if (sortMode !== 'date') {
+    sortMode = 'date';
+    const sortSel = document.getElementById('sortSelect');
+    if (sortSel) sortSel.value = 'date';
+  }
+
+  renderReportList();
+  renderStats();
+  renderDataView();
+  showToast(saved === 'ok' ? t('toast_submitted')
+          : saved === 'nophoto' ? t('toast_saved_nophoto')
+          : t('toast_save_failed'));
+
+  /* 지도가 숨겨진 상태에서 만들어졌을 수 있어, 크기를 다시 잡은 뒤 이동한다 */
+  setTimeout(() => {
+    if (!map) return;
+    map.invalidateSize();
+    map.flyTo([newReport.lat, newReport.lng], 15, { duration:1 });
+    highlightMarker(newReport);
+  }, 160);
+}
+
+/* 구글 시트로 제보 데이터 전송
+   - 시트 한 칸은 50,000자까지만 저장되므로 base64 사진 원본은 보내지 않고 장수만 기록한다.
+   - Content-Type을 text/plain으로 고정해야 사전 요청(preflight)이 발생하지 않는다.
+     Apps Script 웹 앱은 OPTIONS 요청을 처리하지 못해 application/json으로 보내면 전송이 막힌다. */
+function sendReportToSheet(report){
+  if (!SHEET_WEBHOOK_URL || SHEET_WEBHOOK_URL.indexOf('/exec') === -1) return;
+  const payload = {
+    id: report.id,
+    location: report.location,
+    place: report.place,
+    lat: report.lat,
+    lng: report.lng,
+    category: report.category,
+    categoryName: (CATEGORIES[report.category] || {}).name || report.category,
+    title: report.title,
+    description: report.description,
+    empathyCount: report.empathyCount,
+    photoCount: report.photos.length,
+    createdAt: report.createdAt
+  };
+  fetch(SHEET_WEBHOOK_URL, {
+    method: 'POST',
+    mode: 'no-cors', // Apps Script 웹 앱은 CORS 응답을 보내지 않으므로 응답을 읽지 않는다
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+    keepalive: true // 전송 도중 페이지를 닫아도 요청이 끊기지 않도록
+  }).catch(err => {
+    console.error('구글 시트 전송 실패:', err);
+  });
+}
+
+function resetForm(){
+  selectedCategory = null;
+  pendingPhotos = [];
+  document.getElementById('reportPlace').value = '';
+  document.getElementById('reportTitle').value = '';
+  document.getElementById('reportDesc').value = '';
+  document.querySelectorAll('#reportCatGrid .pick').forEach(b => b.classList.remove('active'));
+  renderCatGuide();
+  renderThumbs();
+  validateForm();
+}
+
+/* ============ 토스트 & 유틸 ============ */
+let toastTimer = null;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function escapeHtml(str){
+  return (str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+</script>
+</body>
+</html>
