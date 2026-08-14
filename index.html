@@ -201,7 +201,14 @@
   .map-layout{display:flex;flex-direction:column;}
   /* position+z-index로 별도 쌓임 맥락을 만들어, Leaflet 내부 레이어(z-index 400~700)가
      헤더·모바일 메뉴·플로팅 버튼 위로 올라오지 않도록 막는다. */
-  #map{width:100%;height:56vh;min-height:360px;background:#DCEAE8;position:relative;z-index:0;}
+  .map-canvas-wrap{position:relative;width:100%;height:56vh;min-height:360px;}
+  #map{width:100%;height:100%;background:#DCEAE8;position:relative;z-index:0;}
+  .my-location-btn{
+    position:absolute;right:14px;bottom:18px;z-index:500;
+    width:44px;height:44px;border-radius:50%;background:#fff;border:1.5px solid var(--line);
+    box-shadow:var(--shadow-md);font-size:19px;display:flex;align-items:center;justify-content:center;
+  }
+  .my-location-btn:active{transform:scale(0.94);}
   .side-panel{
     background:var(--card);border-top:1px solid var(--line);
     padding:16px 20px 90px;
@@ -349,6 +356,8 @@
   .field label{display:block;font-size:14px;font-weight:700;margin-bottom:9px;}
   .field .opt{font-weight:500;color:var(--ink-faint);font-size:12.5px;}
   .form-cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .region-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+  .region-grid .pick{padding:11px 6px;font-size:13px;}
   .pick{
     border:1.5px solid var(--line);background:#fff;border-radius:var(--r-md);
     padding:12px 8px;font-size:13.5px;font-weight:700;color:var(--ink-soft);text-align:center;
@@ -471,12 +480,12 @@
   /* ---------- Responsive ---------- */
   @media (min-width:481px) and (max-width:1024px){
     .map-layout{flex-direction:row;align-items:stretch;}
-    #map{width:60%;height:calc(100vh - var(--header-h) - 57px);min-height:420px;}
+    .map-canvas-wrap{width:60%;height:calc(100vh - var(--header-h) - 57px);min-height:420px;}
     .side-panel{width:40%;border-top:none;border-left:1px solid var(--line);max-height:calc(100vh - var(--header-h) - 57px);overflow-y:auto;padding-bottom:20px;}
   }
   @media (min-width:1025px){
     .map-layout{flex-direction:row;align-items:stretch;}
-    #map{width:68%;height:calc(100vh - var(--header-h) - 57px);min-height:460px;}
+    .map-canvas-wrap{width:68%;height:calc(100vh - var(--header-h) - 57px);min-height:460px;}
     .side-panel{width:32%;border-top:none;border-left:1px solid var(--line);max-height:calc(100vh - var(--header-h) - 57px);overflow-y:auto;padding-bottom:20px;}
     .data-grid{grid-template-columns:1fr 1fr;}
     .fab-report{display:none;}
@@ -490,6 +499,7 @@
   }
   @media (max-width:680px){
     .form-cat-grid{grid-template-columns:repeat(2,1fr);}
+    .region-grid{grid-template-columns:repeat(2,1fr);}
   }
   @media (prefers-reduced-motion: reduce){
     .hero-route path, .route-pin, .sheet, .pin.pin-new{animation:none !important;}
@@ -650,7 +660,10 @@
 <section class="view" id="view-map">
   <div class="filter-bar" id="filterBar"></div>
   <div class="map-layout">
-    <div id="map" role="region" data-i18n-aria="map_aria" aria-label="제주 불편 지도"></div>
+    <div class="map-canvas-wrap">
+      <div id="map" role="region" data-i18n-aria="map_aria" aria-label="제주 불편 지도"></div>
+      <button type="button" class="my-location-btn" id="myLocationBtn" onclick="requestMyLocation()" data-i18n-aria="my_location_aria" aria-label="내 위치 보기">📍</button>
+    </div>
     <div class="side-panel">
       <div class="side-head">
         <h3 id="sideListTitle">전체 제보 목록</h3>
@@ -689,9 +702,15 @@
     </div>
 
     <div class="field">
-      <label for="reportPlace" data-i18n="rep_place_label">어디였나요?</label>
-      <input type="text" id="reportPlace" data-i18n-ph="rep_place_ph" placeholder="예: 제주시 노형동 ○○사거리 버스정류장" maxlength="60">
-      <p class="field-hint" data-i18n="rep_place_hint">불편했던 공공시설물의 위치를 자유롭게 적어주세요. (읍·면·동 이름이 들어가면 지도에 더 정확히 표시돼요)</p>
+      <label data-i18n="rep_place_label">어디였나요?</label>
+      <p class="field-hint" style="margin:0 0 10px;" data-i18n="rep_place_hint">가까운 지역을 먼저 골라주세요. 지도에 표시될 대략적인 위치가 정해져요.</p>
+      <div class="region-grid" id="reportRegionGrid"></div>
+    </div>
+
+    <div class="field">
+      <label for="reportPlace"><span data-i18n="rep_detail_label">자세한 위치</span> <span class="opt" data-i18n="rep_detail_opt">(선택)</span></label>
+      <input type="text" id="reportPlace" data-i18n-ph="rep_place_ph" placeholder="예: 노형동 ○○사거리 버스정류장" maxlength="60">
+      <p class="field-hint" data-i18n="rep_detail_hint">정확한 위치를 알려주고 싶다면 적어주세요.</p>
     </div>
 
     <div class="field">
@@ -954,8 +973,12 @@ ko:{
   rep_notice:'<b>「제주 불편 지도」는 공공시설물에 대한 불편·문제점만 제보받습니다.</b><br>버스정류장, 표지판, 인도, 공중화장실, 가로등, 공원 같은 공공시설물이 대상이며, 특정 가게·개인에 대한 불만이나 개인정보가 담긴 제보는 등록하지 말아주세요.',
   rep_notice_btn:'안내문 다시 보기',
   rep_place_label:'어디였나요?',
-  rep_place_ph:'예: 제주시 노형동 ○○사거리 버스정류장',
-  rep_place_hint:'불편했던 공공시설물의 위치를 자유롭게 적어주세요. (읍·면·동 이름이 들어가면 지도에 더 정확히 표시돼요)',
+  rep_place_ph:'예: 노형동 ○○사거리 버스정류장',
+  rep_place_hint:'가까운 지역을 먼저 골라주세요. 지도에 표시될 대략적인 위치가 정해져요.',
+  rep_detail_label:'자세한 위치',
+  rep_detail_opt:'(선택)',
+  rep_detail_hint:'정확한 위치를 알려주고 싶다면 적어주세요. 예: 노형동 ○○사거리 버스정류장',
+  my_location_aria:'내 위치 보기',
   rep_cat_label:'어떤 불편인가요?',
   rep_cat_hint:'각 항목 아래에 어떤 불편이 해당하는지 예시를 적어두었어요. 가장 가까운 항목을 골라주세요.',
   rep_title_label:'제목',
@@ -1106,8 +1129,12 @@ en:{
   rep_notice:'<b>The Jeju Inconvenience Map only accepts reports about public facilities.</b><br>Bus stops, signs, sidewalks, public restrooms, street lights, parks and the like are in scope. Please do not post complaints about a specific shop or person, or anything containing personal data.',
   rep_notice_btn:'Read the notice again',
   rep_place_label:'Where was it?',
-  rep_place_ph:'e.g. Bus stop at the ○○ intersection, Nohyeong-dong, Jeju City',
-  rep_place_hint:'Describe where the public facility is, in your own words. (Including a district name helps place it more accurately on the map.)',
+  rep_place_ph:'e.g. Bus stop at the ○○ intersection, Nohyeong-dong',
+  rep_place_hint:'Pick the nearest area first — this sets the rough spot shown on the map.',
+  rep_detail_label:'Exact location',
+  rep_detail_opt:'(optional)',
+  rep_detail_hint:'Add more detail if you can, e.g. Bus stop at the ○○ intersection, Nohyeong-dong.',
+  my_location_aria:'Show my location',
   rep_cat_label:'What kind of inconvenience was it?',
   rep_cat_hint:'Each option lists examples of what belongs to it. Pick the closest match.',
   rep_title_label:'Title',
@@ -1258,8 +1285,12 @@ ja:{
   rep_notice:'<b>「済州不便マップ」は公共施設に関する不便・問題のみを受け付けます。</b><br>バス停、標識、歩道、公衆トイレ、街灯、公園などの公共施設が対象です。特定の店や個人への不満、個人情報を含む報告は登録しないでください。',
   rep_notice_btn:'案内文をもう一度見る',
   rep_place_label:'どこでしたか？',
-  rep_place_ph:'例：済州市老衡洞○○交差点のバス停',
-  rep_place_hint:'不便だった公共施設の場所を自由に書いてください。（邑・面・洞の名前が入ると地図により正確に表示されます）',
+  rep_place_ph:'例：老衡洞○○交差点のバス停',
+  rep_place_hint:'近いエリアを先に選んでください。地図に表示されるおおよその位置が決まります。',
+  rep_detail_label:'詳しい場所',
+  rep_detail_opt:'（任意）',
+  rep_detail_hint:'正確な場所が分かれば書いてください。例：老衡洞○○交差点のバス停',
+  my_location_aria:'現在地を見る',
   rep_cat_label:'どんな不便ですか？',
   rep_cat_hint:'それぞれの項目に何が当てはまるか、例を書いてあります。いちばん近いものを選んでください。',
   rep_title_label:'タイトル',
@@ -1410,8 +1441,12 @@ zh:{
   rep_notice:'<b>「济州不便地图」只接收与公共设施有关的不便与问题。</b><br>对象是公交站、标识、人行道、公共卫生间、路灯、公园等公共设施。请勿提交针对特定店铺或个人的不满，以及含有个人信息的内容。',
   rep_notice_btn:'再看一次说明',
   rep_place_label:'在哪里？',
-  rep_place_ph:'例：济州市老衡洞○○十字路口的公交站',
-  rep_place_hint:'请自由描述该公共设施的位置。（写上邑·面·洞的名称，可以在地图上更准确地标示）',
+  rep_place_ph:'例：老衡洞○○十字路口公交站',
+  rep_place_hint:'请先选择最近的区域，地图上会显示大致位置。',
+  rep_detail_label:'详细位置',
+  rep_detail_opt:'（选填）',
+  rep_detail_hint:'如果能提供更准确的位置，请填写。例如：老衡洞○○十字路口公交站',
+  my_location_aria:'查看我的位置',
   rep_cat_label:'是哪种不便？',
   rep_cat_hint:'每个选项下方都写有对应的例子，请选择最接近的一项。',
   rep_title_label:'标题',
@@ -1541,7 +1576,39 @@ function regionName(koName){
   return (pack && pack[koName]) ? pack[koName] : koName;
 }
 
+/* 제보 폼에서 버튼으로 먼저 고르는 지역 목록. 좌표는 REGION_RULES와 맞춰둔다. */
+const REGION_OPTIONS = [
+  { key:'jeju',      name:'제주시' },
+  { key:'aewol',     name:'애월읍' },
+  { key:'hallim',    name:'한림읍' },
+  { key:'hyeopjae',  name:'협재' },
+  { key:'hangyeong', name:'한경면' },
+  { key:'daejeong',  name:'대정읍' },
+  { key:'andeok',    name:'안덕면' },
+  { key:'seogwipo',  name:'서귀포시' },
+  { key:'namwon',    name:'남원읍' },
+  { key:'pyoseon',   name:'표선면' },
+  { key:'seongsan',  name:'성산읍' },
+  { key:'gujwa',     name:'구좌읍' },
+  { key:'jocheon',   name:'조천읍' },
+  { key:'udo',       name:'우도면' },
+  { key:'etc',       name:'기타' }
+].map(r => {
+  const rule = REGION_RULES.find(rr => rr.name === r.name);
+  return { key:r.key, name:r.name, coords: rule ? rule.coords : DEFAULT_REGION.coords };
+});
+
 /* 입력된 장소 문자열에서 지역명과 좌표를 추정 */
+/* 자세한 위치는 이제 선택 입력이라 비어 있을 수 있다.
+   비어 있으면 지역 버튼에서 고른 지역명으로 대신 보여준다. */
+function displayPlace(r){
+  return (r.place && r.place.trim()) ? r.place : regionName(r.location);
+}
+/* "같은 곳의 다른 제보"를 묶을 때 쓰는 키. 자세한 위치가 없으면 지역 단위로 묶는다. */
+function placeGroupKey(r){
+  return (r.place && r.place.trim()) ? r.place : ('__region__' + r.location);
+}
+
 function resolveRegion(placeText){
   const text = (placeText || '').replace(/\s/g, '');
   const hit = REGION_RULES.find(rule => rule.keys.some(k => text.includes(k)));
@@ -1549,8 +1616,9 @@ function resolveRegion(placeText){
 }
 
 /* ============ 제보 데이터 ============
-   서버가 없는 프로토타입이므로, 접속한 브라우저의 localStorage에만 저장한다.
-   (다른 기기·다른 브라우저와는 공유되지 않는다) */
+   내 브라우저의 localStorage에 저장해 새로고침해도 남아있게 하고,
+   동시에 구글 시트(Apps Script 웹 앱)로도 전송·조회해서 다른 사용자의 제보도 함께 볼 수 있다.
+   (구글 시트 연동이 실패해도 화면은 내 localStorage 데이터로 정상 동작한다) */
 let reports = [];
 let nextReportId = 1;
 
@@ -1636,7 +1704,7 @@ function saveEmpathized(){
 }
 
 /* 구글 시트(Apps Script 웹 앱) 전송 주소 */
-const SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzWFKWhT1HSt2EI1lrEokwvwAmwsAa5YVh_J5n6Q-UnbV1_fXow4q2NTdc_JH-L-Bk3/exec';
+const SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwGFqo-5DtMMGMr9mcpi2g6GdQAV5ZON5O_a85JWhygiwRz-DTyivsxb241KsJE50oA/exec';
 
 /* ============ 상태 ============ */
 let currentFilter = 'all';
@@ -1646,6 +1714,8 @@ let userLatLng = null;
 let empathizedIds = new Set();
 let pendingPhotos = []; // {dataUrl}
 let selectedCategory = null;
+let selectedRegion = null; // { key, name, coords }
+let lastSheetFetchAt = 0;
 let openDetailId = null; // 언어를 바꿨을 때 열려 있던 상세 카드를 다시 그리기 위해 기억
 let sortMode = 'date'; // 'date' | 'empathy' — 기본값은 제보 날짜, 항상 내림차순
 
@@ -1658,6 +1728,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   buildLangList();
   applyLang();
+
+  loadReportsFromSheet(); // 다른 사용자가 올린 제보를 구글 시트에서 불러와 함께 보여준다
 
   document.getElementById('photoInput').addEventListener('change', handlePhotoSelect);
   ['reportTitle','reportPlace'].forEach(id => document.getElementById(id).addEventListener('input', validateForm));
@@ -1741,6 +1813,7 @@ function applyLang(){
   buildHomeCatGrid();
   buildFilterBar();
   buildReportCatGrid();
+  buildReportRegionGrid();
   renderReportList();
   replayStats();
   renderDataView();
@@ -1767,6 +1840,7 @@ function showView(name){
   if (name === 'map') {
     ensureMapInit();
     setTimeout(() => map && map.invalidateSize(), 60);
+    loadReportsFromSheet(); // 지도를 볼 때마다 다른 사용자의 새 제보가 있는지 확인 (너무 잦은 호출은 함수 내부에서 막는다)
   }
   if (name === 'report') openPublicNotice();
 }
@@ -1789,15 +1863,20 @@ function declineLocation(){
 }
 function allowLocation(){
   closeLocationModal();
+  showView('map');
+  requestMyLocation();
+}
+/* 처음 뜨는 위치 권한 팝업뿐 아니라, 지도 화면의 📍 버튼을 눌러도
+   같은 방식으로 위치를 요청해 지도에 내 위치를 표시한다. */
+function requestMyLocation(){
   if (!navigator.geolocation) {
     showToast(t('toast_no_location'));
     return;
   }
+  ensureMapInit();
   navigator.geolocation.getCurrentPosition(
     pos => {
       userLatLng = [pos.coords.latitude, pos.coords.longitude];
-      showView('map');
-      ensureMapInit();
       applyUserLocation();
     },
     () => {
@@ -1945,6 +2024,28 @@ function pickCategory(k, el){
   validateForm();
 }
 
+/* 제보 폼의 지역 선택지. "어디였나요?"에 버튼으로 먼저 답하고,
+   더 정확한 위치는 아래 자세한 위치(선택) 입력칸에 따로 적는다. */
+function buildReportRegionGrid(){
+  const wrap = document.getElementById('reportRegionGrid');
+  if (!wrap) return;
+  wrap.innerHTML = REGION_OPTIONS.map(r => {
+    const active = selectedRegion && selectedRegion.key === r.key;
+    return `<button type="button" class="pick${active ? ' active' : ''}" onclick="pickRegion('${r.key}', this)">
+      <span class="pick-name">${regionName(r.name)}</span>
+    </button>`;
+  }).join('');
+}
+
+function pickRegion(key, el){
+  const found = REGION_OPTIONS.find(r => r.key === key);
+  if (!found) return;
+  selectedRegion = found;
+  document.querySelectorAll('#reportRegionGrid .pick').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  validateForm();
+}
+
 /* ============ 리스트 / 통계 ============ */
 function filteredReports(){
   return currentFilter === 'all' ? reports : reports.filter(r => r.category === currentFilter);
@@ -1993,7 +2094,7 @@ function renderReportList(){
       <div class="badge" style="background:${c.hex}">${c.emoji}</div>
       <div>
         <p class="rc-title">${escapeHtml(r.title)}</p>
-        <p class="rc-meta">📍 ${escapeHtml(r.place)}</p>
+        <p class="rc-meta">📍 ${escapeHtml(displayPlace(r))}</p>
         <p class="rc-meta">🗓️ ${formatDate(r.createdAt)}</p>
       </div>
       <div class="rc-empathy">👥 ${r.empathyCount}</div>
@@ -2090,12 +2191,13 @@ function openDetail(id){
   const r = reports.find(x => x.id === id);
   if (!r) return;
   const c = CATEGORIES[r.category];
-  const others = reports.filter(o => o.place === r.place && o.id !== r.id).sort((a,b) => b.empathyCount - a.empathyCount);
+  const gk = placeGroupKey(r);
+  const others = reports.filter(o => placeGroupKey(o) === gk && o.id !== r.id).sort((a,b) => b.empathyCount - a.empathyCount);
   const photosHtml = r.photos.length ? `<div class="photo-grid">${r.photos.map(p => `<img src="${p}" onclick="openLightbox('${p}')" alt="${t('photo_alt')}">`).join('')}</div>` : '';
   const already = empathizedIds.has(r.id);
 
   document.getElementById('detailBody').innerHTML = `
-    <p class="detail-place">📍 ${escapeHtml(r.place)}</p>
+    <p class="detail-place">📍 ${escapeHtml(displayPlace(r))}</p>
     <span class="detail-badge" style="background:${c.hex}">${c.emoji} ${catName(r.category)}</span>
     <h3 class="detail-title">${escapeHtml(r.title)}</h3>
     ${r.description ? `<p class="detail-desc">"${escapeHtml(r.description)}"</p>` : ''}
@@ -2120,16 +2222,50 @@ function closeDetail(){
 }
 function empathize(id){
   if (empathizedIds.has(id)) return;
-  empathizedIds.add(id);
+
   const r = reports.find(x => x.id === id);
+  if (!r) return;
+
+  // 화면/브라우저 저장값을 먼저 업데이트
+  empathizedIds.add(id);
   r.empathyCount++;
   saveReports();
   saveEmpathized();
+
+  // Google Sheets에도 공감수 변경을 전송
+  sendEmpathyToSheet(r);
+
   openDetail(id);
   renderReportList();
   renderStats();
   renderDataView();
   showToast(t('toast_empathy'));
+}
+
+/*
+ * 공감 수를 Google Sheets에 업데이트한다.
+ * 기존 제보 등록과 달리 '새 행 추가'가 아니라
+ * 기존 id의 공감수를 변경하라는 요청임을 action으로 명시한다.
+ */
+function sendEmpathyToSheet(report){
+  if (!SHEET_WEBHOOK_URL || SHEET_WEBHOOK_URL.indexOf('/exec') === -1) return;
+
+  const payload = {
+    action: 'updateEmpathy',
+    type: 'empathy',
+    id: report.id,
+    empathyCount: Number(report.empathyCount) || 0
+  };
+
+  fetch(SHEET_WEBHOOK_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+    keepalive: true
+  }).catch(err => {
+    console.error('구글 시트 공감수 업데이트 실패:', err);
+  });
 }
 
 function openLightbox(src){
@@ -2178,31 +2314,35 @@ function removePhoto(i){
 
 function validateForm(){
   const title = document.getElementById('reportTitle').value.trim();
-  const place = document.getElementById('reportPlace').value.trim();
-  const ok = place.length > 0 && selectedCategory && title.length > 0;
+  const ok = !!selectedRegion && !!selectedCategory && title.length > 0;
   document.getElementById('submitBtn').disabled = !ok;
   const errEl = document.getElementById('formError');
   if (ok) errEl.classList.remove('show');
   return ok;
 }
 
+/* 여러 사용자의 브라우저에서 각자 아이디를 매기면 같은 번호가 겹칠 수 있어
+   (다른 사람의 제보를 구글 시트에서 불러와 함께 보여주므로) 시각+임의값으로 아이디를 만든다 */
+function generateReportId(){
+  return Date.now() * 1000 + Math.floor(Math.random() * 1000);
+}
+
 function submitReport(){
   const title = document.getElementById('reportTitle').value.trim();
-  const place = document.getElementById('reportPlace').value.trim();
+  const detail = document.getElementById('reportPlace').value.trim();
   const errEl = document.getElementById('formError');
-  if (!place || !selectedCategory || !title) {
+  if (!selectedRegion || !selectedCategory || !title) {
     errEl.textContent = t('err_required');
     errEl.classList.add('show');
     return;
   }
-  const region = resolveRegion(place);
   const jitter = () => (Math.random() - 0.5) * 0.02;
   const newReport = {
-    id: nextReportId++,
-    location: region.name,
-    place: place,
-    lat: region.coords[0] + jitter(),
-    lng: region.coords[1] + jitter(),
+    id: generateReportId(),
+    location: selectedRegion.name,
+    place: detail,
+    lat: selectedRegion.coords[0] + jitter(),
+    lng: selectedRegion.coords[1] + jitter(),
     category: selectedCategory,
     title: title,
     description: document.getElementById('reportDesc').value.trim(),
@@ -2211,6 +2351,7 @@ function submitReport(){
     createdAt: new Date().toISOString()
   };
   reports.push(newReport);
+  nextReportId = Math.max(nextReportId, newReport.id + 1);
 
   const saved = saveReports();
   sendReportToSheet(newReport);
@@ -2283,13 +2424,71 @@ function sendReportToSheet(report){
   });
 }
 
+/* 구글 시트에서 다른 사용자가 올린 제보를 불러와 내 화면에 합친다.
+   - Apps Script 쪽에 doGet(action=list)이 전체 제보 목록을 JSON으로 돌려주도록 구현되어 있어야 한다.
+     (같이 전달하는 Apps Script 코드의 doGet 참고)
+   - 사진은 용량 문제로 시트에 원본을 저장하지 않으므로, 다른 사용자의 제보는 사진 없이 표시된다.
+   - 15초 안에 다시 호출되면 건너뛰어, 화면을 왔다갔다 할 때 요청이 과도하게 쌓이지 않게 한다. */
+function loadReportsFromSheet(){
+  if (!SHEET_WEBHOOK_URL || SHEET_WEBHOOK_URL.indexOf('/exec') === -1) return;
+  const now = Date.now();
+  if (now - lastSheetFetchAt < 15000) return;
+  lastSheetFetchAt = now;
+
+  fetch(SHEET_WEBHOOK_URL + '?action=list', { method:'GET' })
+    .then(res => res.json())
+    .then(data => {
+      if (!data || !Array.isArray(data.list)) return;
+      mergeRemoteReports(data.list);
+    })
+    .catch(err => {
+      console.error('구글 시트에서 다른 사용자 제보 불러오기 실패:', err);
+    });
+}
+
+/* 서버(시트)에서 받아온 목록을 내 화면의 reports 배열에 합친다.
+   - 이미 내가 갖고 있는 제보(id 동일)는 다시 추가하지 않되, 공감 수만 더 큰 값으로 맞춰준다
+     (다른 사람이 공감을 눌러 시트 값이 더 커졌을 수 있기 때문).
+   - 새로 발견한 제보만 지도/목록에 추가해서 그려준다. */
+function mergeRemoteReports(remoteList){
+  let added = false;
+  let empathyChanged = false;
+
+  remoteList.forEach(raw => {
+    const norm = normalizeStoredReport(raw);
+    if (!norm) return;
+    const existing = reports.find(r => r.id === norm.id);
+    if (existing) {
+      if (norm.empathyCount > existing.empathyCount) {
+        existing.empathyCount = norm.empathyCount;
+        empathyChanged = true;
+      }
+      return;
+    }
+    reports.push(norm);
+    added = true;
+  });
+
+  if (!added && !empathyChanged) return;
+
+  if (added && mapInited) {
+    reports.forEach(r => { if (!r._marker) addMarkerForReport(r); });
+  }
+  renderReportList();
+  renderStats();
+  renderDataView();
+  if (openDetailId !== null && document.getElementById('detailModal').classList.contains('open')) openDetail(openDetailId);
+}
+
 function resetForm(){
   selectedCategory = null;
+  selectedRegion = null;
   pendingPhotos = [];
   document.getElementById('reportPlace').value = '';
   document.getElementById('reportTitle').value = '';
   document.getElementById('reportDesc').value = '';
   document.querySelectorAll('#reportCatGrid .pick').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#reportRegionGrid .pick').forEach(b => b.classList.remove('active'));
   renderCatGuide();
   renderThumbs();
   validateForm();
